@@ -1,0 +1,570 @@
+{
+  "version": "2.0",
+  "facts": [
+    {
+      "id": "F-340B-001",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Built trigger-based Azure Data Factory pipelines ingesting 340B data from on-prem Oracle into ADLS for the TPS and MVP programs.",
+      "skills": ["Azure Data Factory", "Oracle", "ADLS Gen2"],
+      "capabilities": ["data-ingestion", "pipeline-orchestration", "legacy-platforms", "etl-elt"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Built trigger-based Azure Data Factory (ADF) pipelines ingesting on-prem Oracle 340B data into ADLS.",
+        "medium": "Built trigger-based Azure Data Factory (ADF) pipelines ingesting 340B healthcare data from on-prem Oracle into ADLS for TPS and MVP programs.",
+        "long": "Built trigger-based Azure Data Factory (ADF) orchestration pipelines ingesting structured 340B data from legacy on-prem Oracle sources into ADLS across the TPS and MVP programs."
+      }
+    },
+    {
+      "id": "F-340B-002",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Replaced cluttered legacy Python-containerized processing with Databricks Workflows running PySpark jobs, making processing 70% faster and eliminating container-based processing.",
+      "skills": ["Databricks Workflows", "Azure Databricks", "PySpark", "Python", "Docker"],
+      "capabilities": ["pipeline-orchestration", "performance-tuning", "modernization", "production-grade"],
+      "metrics": [{"value": "70%", "kind": "speedup"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Replaced legacy Python containers with Databricks Workflows and PySpark, cutting processing time by 70%.",
+        "medium": "Replaced legacy Python-containerized processing with Databricks Workflows running PySpark jobs, achieving 70% faster execution.",
+        "long": "Modernized legacy Python-containerized batch workloads into orchestrated Databricks Workflows running PySpark jobs, improving processing speed by 70% and eliminating container overhead."
+      }
+    },
+    {
+      "id": "F-340B-003",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Designed a modular, observable pipeline that made debugging far easier, cutting debugging time and manual effort.",
+      "skills": ["Monitoring & Observability"],
+      "capabilities": ["monitoring-observability", "troubleshooting", "operational-resiliency", "production-support"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Designed modular, observable pipelines improving monitoring, troubleshooting, and operational reliability.",
+        "medium": "Designed a modular, observable pipeline architecture improving monitoring, troubleshooting, and operational reliability while cutting manual effort.",
+        "long": "Engineered a modular, observable pipeline design to strengthen monitoring, streamline troubleshooting, and enhance operational reliability while reducing manual intervention."
+      }
+    },
+    {
+      "id": "F-340B-004",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Implemented medallion architecture (Bronze -> Silver -> Gold) on Delta Lake using PySpark and Spark SQL for cleansing, transformation, and business-rule enforcement.",
+      "skills": ["Delta Lake", "Medallion Architecture", "PySpark", "Spark SQL"],
+      "capabilities": ["lakehouse", "etl-elt", "data-quality", "data-modelling"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Implemented Bronze-Silver-Gold medallion lakehouse pipelines on Delta Lake using PySpark and Spark SQL.",
+        "medium": "Implemented medallion lakehouse architecture (Bronze-Silver-Gold) on Delta Lake with PySpark and Spark SQL for cleansing and business-rule validation.",
+        "long": "Built multi-layer medallion data lakehouse pipelines (Bronze, Silver, Gold) on Delta Lake using PySpark and Spark SQL for cleansing, transformation, and business-rule enforcement."
+      }
+    },
+    {
+      "id": "F-340B-005",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Modelled Gold-layer fact and dimension tables with SCD history tracking and incremental MERGE (upsert) loads.",
+      "skills": ["Dimensional Modelling", "Slowly Changing Dimensions", "Delta Lake"],
+      "capabilities": ["data-modelling", "lakehouse", "etl-elt"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Modelled Gold-layer fact and dimension tables with SCD tracking and incremental Delta MERGE loads.",
+        "medium": "Modelled Gold-layer dimensional tables (fact and dimension) with SCD history tracking and incremental MERGE upserts.",
+        "long": "Architected Gold-layer star-schema fact and dimension tables featuring Slowly Changing Dimensions (SCD) history tracking and incremental MERGE (upsert) loads."
+      }
+    },
+    {
+      "id": "F-340B-006",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Optimized performance with partitioning and embedded data quality validation in Silver/Gold transformations.",
+      "skills": ["Partitioning", "Data Quality", "Performance & Query Optimization"],
+      "capabilities": ["performance-tuning", "data-quality", "operational-resiliency"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Tuned performance via partitioning and embedded automated data quality validation in Silver/Gold layers.",
+        "medium": "Optimized pipeline performance via partitioning and embedded automated data quality controls across Silver and Gold transformations.",
+        "long": "Executed performance tuning through table partitioning and embedded automated data quality validation controls across Silver and Gold transformation layers."
+      }
+    },
+    {
+      "id": "F-340B-007",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_automation",
+      "raw": "Served curated Gold-layer data directly to the 340B web application endpoint, simplifying the end-to-end architecture.",
+      "skills": [],
+      "capabilities": ["production-grade", "data-modelling"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Served curated Gold-layer tables directly to the 340B production application endpoint.",
+        "medium": "Served curated Gold-layer datasets directly to the 340B production web application endpoint, simplifying downstream architecture.",
+        "long": "Delivered curated Gold-layer datasets directly to the 340B production web application endpoint, streamlining end-to-end data serving architecture."
+      }
+    },
+    {
+      "id": "F-GENIE-001",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_genie_agent",
+      "raw": "Engineered pipelines moving multi-cloud source data via Azure cloud sync into ADLS Gen2 and Delta Lake medallion layers, with portal-specific PySpark transformations and validations.",
+      "skills": ["ADLS Gen2", "Delta Lake", "Medallion Architecture", "PySpark", "Data Validation"],
+      "capabilities": ["data-ingestion", "etl-elt", "data-quality", "lakehouse"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Engineered multi-cloud Azure sync pipelines into ADLS Gen2 and Delta Lake medallion layers with PySpark validations.",
+        "medium": "Engineered multi-cloud ingestion pipelines via Azure cloud sync into ADLS Gen2 and Delta Lake medallion layers with PySpark transformations and validations.",
+        "long": "Built multi-cloud data ingestion pipelines syncing source data into ADLS Gen2 and Delta Lake medallion layers, applying portal-specific PySpark transformations and data quality validations."
+      }
+    },
+    {
+      "id": "F-GENIE-002",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_genie_agent",
+      "raw": "Built a Databricks Genie agent on Gold-layer tables governed by Unity Catalog, grounded with example SQL, live SQL queries, and business rules.",
+      "skills": ["Databricks Genie", "Unity Catalog", "SQL", "Azure Databricks"],
+      "capabilities": ["metadata-management", "data-governance", "secure-data-handling", "ai-genai"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Managed metadata on Gold-layer tables via Unity Catalog and powered a Databricks Genie SQL interface.",
+        "medium": "Configured Unity Catalog metadata management on Gold-layer tables to ground a Databricks Genie agent with SQL and business rules.",
+        "long": "Implemented centralized metadata management with Unity Catalog over Gold-layer tables, powering a Databricks Genie agent grounded with SQL and business rules."
+      }
+    },
+    {
+      "id": "F-GENIE-003",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_genie_agent",
+      "raw": "Replaced the analytics dashboard with natural-language self-service, now in production for 150+ daily active users.",
+      "skills": [],
+      "capabilities": ["production-grade", "ai-genai"],
+      "metrics": [{"value": "150+", "kind": "users"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Delivered production self-service analytics serving 150+ daily active users.",
+        "medium": "Replaced legacy analytics dashboards with production self-service analytics serving 150+ daily active users.",
+        "long": "Replaced manual dashboard reporting with a production natural-language self-service solution serving 150+ daily active users."
+      }
+    },
+    {
+      "id": "F-GENIE-004",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_genie_agent",
+      "raw": "Automated deployment of ADF and Databricks assets using GitHub repositories and GitHub Actions CI/CD.",
+      "skills": ["GitHub", "GitHub Actions", "Azure Data Factory", "Azure Databricks"],
+      "capabilities": ["cicd-devops", "production-grade"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Automated CI/CD deployments for ADF and Databricks assets via GitHub Actions.",
+        "medium": "Automated CI/CD release workflows for Azure Data Factory and Databricks assets using GitHub and GitHub Actions.",
+        "long": "Standardized DevOps and CI/CD pipelines using GitHub repositories and GitHub Actions to automate production deployment of ADF and Databricks assets."
+      }
+    },
+    {
+      "id": "F-GENIE-005",
+      "role_id": "optum_senior_de",
+      "project_id": "340b_genie_agent",
+      "raw": "Mentored junior engineers on Databricks, PySpark, and pipeline best practices through code reviews and KT sessions.",
+      "skills": ["Azure Databricks", "PySpark", "Mentoring", "KT Sessions"],
+      "capabilities": ["collaboration", "mentoring"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "leadership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Mentored junior engineers on Databricks, PySpark, code reviews, and pipeline best practices.",
+        "medium": "Mentored junior data engineers on Databricks, PySpark, and production pipeline best practices through code reviews and KT sessions.",
+        "long": "Mentored junior engineers across Databricks and PySpark best practices, leading structured code reviews and knowledge-transfer (KT) sessions."
+      }
+    },
+    {
+      "id": "F-POCOS-001",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Led the POCOS enterprise reporting platform end to end, delivering all enhancements and production releases with onshore teams.",
+      "skills": ["Onshore-Offshore Collaboration", "Production Support"],
+      "capabilities": ["production-grade", "production-support", "collaboration", "ownership"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Led end-to-end production releases and enhancements for the POCOS enterprise platform with onshore teams.",
+        "medium": "Owned end-to-end delivery and production support enhancements for the POCOS enterprise reporting platform alongside onshore teams.",
+        "long": "Led the POCOS enterprise reporting platform end to end, managing production releases, operational enhancements, and release coordination with onshore technology partners."
+      }
+    },
+    {
+      "id": "F-POCOS-002",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Developed 6 reports integrating a new source system (ICUE data), eliminating manual data pulls across business units.",
+      "skills": [],
+      "capabilities": ["etl-elt", "data-ingestion"],
+      "metrics": [{"value": "6", "kind": "count"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Built 6 automated enterprise reports integrating new ICUE source data across business units.",
+        "medium": "Developed 6 production reports integrating a new ICUE source system, eliminating manual data pulls across business units.",
+        "long": "Engineered 6 enterprise reports integrating a new ICUE source system via automated pipelines, eliminating manual data extraction across business units."
+      }
+    },
+    {
+      "id": "F-POCOS-003",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Standardized denial data access by integrating denial reports into individual and Global Report workflows.",
+      "skills": ["Secure Data Handling"],
+      "capabilities": ["data-governance", "secure-data-handling"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Standardized denial data access across individual and Global Report enterprise workflows.",
+        "medium": "Standardized denial data access by integrating denial reports into individual and Global Report workflows.",
+        "long": "Standardized controlled denial data access by integrating denial feeds into individual and Global Report enterprise reporting workflows."
+      }
+    },
+    {
+      "id": "F-POCOS-004",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Designed data pipelines ingesting structured and semi-structured enterprise data into curated reporting layers.",
+      "skills": ["ETL/ELT Pipelines"],
+      "capabilities": ["data-ingestion", "etl-elt", "data-modelling"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Designed data pipelines ingesting structured and semi-structured data into curated layers.",
+        "medium": "Designed ETL/ELT pipelines ingesting structured and semi-structured enterprise data into curated analytical reporting layers.",
+        "long": "Architected ETL/ELT ingestion pipelines transforming structured and semi-structured enterprise datasets into curated downstream reporting layers."
+      }
+    },
+    {
+      "id": "F-POCOS-005",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Deployed the high-visibility Global Report to production, aligning data, QA, and business stakeholders.",
+      "skills": ["Stakeholder Management", "Cross-functional Coordination"],
+      "capabilities": ["production-grade", "collaboration", "relationship-management"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Deployed the Global Report to production, partnering across data, QA, and business stakeholders.",
+        "medium": "Managed production deployment of the high-visibility Global Report while aligning technology, QA, and business stakeholders.",
+        "long": "Delivered production deployment of the high-visibility Global Report by coordinating cross-functional relationships across technology, QA, and business partners."
+      }
+    },
+    {
+      "id": "F-POCOS-006",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Reduced query execution time through SQL optimization on healthcare datasets with 100M+ records.",
+      "skills": ["SQL", "Performance & Query Optimization"],
+      "capabilities": ["performance-tuning", "scale"],
+      "metrics": [{"value": "100M+", "kind": "scale"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Accelerated query performance via SQL tuning on 100M+ record enterprise datasets.",
+        "medium": "Reduced query execution latency through SQL performance tuning on enterprise datasets exceeding 100M+ records.",
+        "long": "Improved production query execution times through SQL query tuning and optimization across healthcare datasets exceeding 100M+ records."
+      }
+    },
+    {
+      "id": "F-POCOS-007",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Led the Teradata -> Databricks UDW migration, validating data consistency, completeness, and integrity across platforms.",
+      "skills": ["Teradata", "Azure Databricks", "Data Warehousing", "Data Migration", "Data Validation", "Data Quality"],
+      "capabilities": ["legacy-platforms", "data-quality", "ownership"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Led Teradata-to-Databricks UDW migration with end-to-end data quality and integrity checks.",
+        "medium": "Led the legacy Teradata-to-Databricks UDW migration, executing data quality controls to verify consistency, completeness, and integrity.",
+        "long": "Directed the enterprise migration from legacy Teradata to Databricks UDW, enforcing rigorous data validation and quality controls for cross-platform consistency, completeness, and integrity."
+      }
+    },
+    {
+      "id": "F-POCOS-008",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Accelerated Databricks adoption by managing access provisioning and resolving migration blockers for end users.",
+      "skills": ["Azure Databricks", "Secure Data Handling", "Monitoring & Observability"],
+      "capabilities": ["secure-data-handling", "data-governance", "troubleshooting", "production-support"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Managed Databricks access provisioning and resolved user migration blockers.",
+        "medium": "Supported enterprise Databricks adoption by managing controlled access provisioning and troubleshooting migration blockers for end users.",
+        "long": "Accelerated Databricks platform adoption by administering secure data access provisioning and troubleshooting production migration blockers with end users."
+      }
+    },
+    {
+      "id": "F-POCOS-009",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_reporting_migration",
+      "raw": "Mapped the offshore data access compliance process with governance and onshore leadership, driving cross-team alignment.",
+      "skills": ["Data Governance", "Secure Data Handling", "Onshore-Offshore Collaboration", "Cross-functional Coordination"],
+      "capabilities": ["secure-data-handling", "data-governance", "collaboration", "relationship-management"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "leadership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Aligned offshore data access compliance workflows with governance and onshore leadership.",
+        "medium": "Mapped offshore secure data access compliance processes in partnership with data governance and onshore leadership.",
+        "long": "Partnered with data governance and onshore leadership to map and standardize the offshore data-access compliance process, ensuring secure data handling and cross-team alignment."
+      }
+    },
+    {
+      "id": "F-DECOM-001",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_decommission_automation",
+      "raw": "Managed decommissioning of 35 enterprise applications with SLOs and TOs, minimizing chargeback exposure.",
+      "skills": [],
+      "capabilities": ["ownership", "operational-resiliency", "cost-optimization"],
+      "metrics": [{"value": "35", "kind": "count"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Managed decommissioning of 35 enterprise applications under SLOs, minimizing chargeback exposure.",
+        "medium": "Managed orderly decommissioning of 35 enterprise applications under SLOs and TOs to reduce chargeback exposure.",
+        "long": "Directed controlled decommissioning of 35 legacy enterprise applications aligned with SLOs and technical objectives (TOs), minimizing infrastructure chargeback exposure."
+      }
+    },
+    {
+      "id": "F-DECOM-002",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_decommission_automation",
+      "raw": "Built a Python MPWR Chargeback Automation, cutting report generation from ~90 minutes to under 25 seconds (95%+ reduction).",
+      "skills": ["Python"],
+      "capabilities": ["automation", "performance-tuning"],
+      "metrics": [
+        {"value": "90", "kind": "duration_minutes"},
+        {"value": "25", "kind": "duration_seconds"},
+        {"value": "95%+", "kind": "reduction"}
+      ],
+      "domains": ["healthcare"],
+      "seniority_signal": "ownership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Built Python chargeback automation, cutting reporting runtime from ~90 minutes to under 25 seconds (95%+).",
+        "medium": "Engineered a Python MPWR Chargeback Automation pipeline, reducing report generation from ~90 minutes to under 25 seconds (95%+ reduction).",
+        "long": "Developed Python MPWR Chargeback Automation workflows, slashing report generation time from ~90 minutes to under 25 seconds (95%+ reduction)."
+      }
+    },
+    {
+      "id": "F-DECOM-003",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_decommission_automation",
+      "raw": "Scaled adoption across the group through a structured KT session, saving 15+ person-hours per reporting cycle.",
+      "skills": ["KT Sessions"],
+      "capabilities": ["collaboration", "mentoring"],
+      "metrics": [{"value": "15+", "kind": "hours_saved"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "leadership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Scaled automation adoption via KT sessions, saving 15+ person-hours per reporting cycle.",
+        "medium": "Scaled team adoption through structured KT sessions, saving 15+ person-hours per reporting cycle.",
+        "long": "Drove cross-team adoption through structured knowledge-transfer (KT) sessions, saving 15+ person-hours every reporting cycle."
+      }
+    },
+    {
+      "id": "F-DECOM-004",
+      "role_id": "optum_de_analyst",
+      "project_id": "pocos_decommission_automation",
+      "raw": "Established naming standards (MPWR chargebacks, Global App ID), enabling zero-touch processing and automated file organization.",
+      "skills": ["Metadata Management"],
+      "capabilities": ["metadata-management", "data-governance", "automation"],
+      "metrics": [],
+      "domains": ["healthcare"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Established naming and metadata standards (Global App ID) for zero-touch automated processing.",
+        "medium": "Established standardized naming and metadata conventions (MPWR chargebacks, Global App ID) enabling zero-touch automated processing.",
+        "long": "Defined metadata and naming standards (MPWR chargebacks, Global App ID) across outputs, enabling zero-touch automated processing and reliable file organization."
+      }
+    },
+    {
+      "id": "F-CAREER-001",
+      "role_id": "optum_senior_de",
+      "project_id": "cross_role_impact",
+      "raw": "Drove $5M in cost savings through performance tuning and cost optimization of enterprise data workloads.",
+      "skills": ["Performance & Query Optimization"],
+      "capabilities": ["cost-optimization", "performance-tuning", "ownership"],
+      "metrics": [{"value": "$5M", "kind": "cost_savings"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "leadership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Drove $5M in cost savings via performance tuning and workload optimization.",
+        "medium": "Drove $5M in cost savings through performance tuning and cost optimization of enterprise data workloads.",
+        "long": "Delivered $5M in cost savings across enterprise data workloads through systematic performance tuning and resource optimization."
+      }
+    },
+    {
+      "id": "F-CAREER-002",
+      "role_id": "optum_senior_de",
+      "project_id": "cross_role_impact",
+      "raw": "Promoted to Senior Data Engineering Analyst (Jan 2026); consistently recognized by stakeholders for delivery quality.",
+      "skills": ["Stakeholder Management"],
+      "capabilities": ["ownership", "relationship-management"],
+      "metrics": [{"value": "Jan 2026", "kind": "date"}],
+      "domains": ["healthcare"],
+      "seniority_signal": "leadership",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Promoted to Senior Data Engineering Analyst (Jan 2026) for consistent production delivery quality.",
+        "medium": "Promoted to Senior Data Engineering Analyst (Jan 2026), recognized by stakeholders for reliable delivery quality.",
+        "long": "Promoted to Senior Data Engineering Analyst in Jan 2026 in recognition of high-quality production data engineering delivery and stakeholder partnership."
+      }
+    },
+    {
+      "id": "F-PROJ-HEALTH-001",
+      "role_id": "independent_projects",
+      "project_id": "ai_health_analyser",
+      "raw": "Built a multi-layer health analysis tool (Python, GPT API) that reads lab reports, detects nutritional deficiencies, and recommends supplements.",
+      "skills": ["Python", "LLM Integration"],
+      "capabilities": ["ai-genai"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Built an independent Python/GPT tool analyzing lab reports and nutritional deficiencies.",
+        "medium": "Built a multi-layer Python health analysis tool (GPT API) that parses lab reports, identifies nutritional gaps, and suggests supplements.",
+        "long": "Built a multi-layer health analysis tool in Python using GPT API that reads lab reports, detects nutritional deficiencies, and recommends supplements."
+      }
+    },
+    {
+      "id": "F-PROJ-HEALTH-002",
+      "role_id": "independent_projects",
+      "project_id": "ai_health_analyser",
+      "raw": "Integrated supplement retail REST APIs (Amazon, etc.) to surface purchasing options aligned with AI suggestions.",
+      "skills": ["REST APIs"],
+      "capabilities": ["api-integration"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Integrated retail REST APIs (Amazon, etc.) to surface supplement options.",
+        "medium": "Integrated retail REST APIs (Amazon, etc.) to retrieve purchasing options aligned with AI suggestions.",
+        "long": "Integrated supplement retail REST APIs (Amazon, etc.) to surface purchasing options aligned with AI recommendations."
+      }
+    },
+    {
+      "id": "F-PROJ-HEALTH-003",
+      "role_id": "independent_projects",
+      "project_id": "ai_health_analyser",
+      "raw": "Stored user health data and history in Supabase with MCP-connected access for AI context retrieval.",
+      "skills": ["Supabase", "MCP"],
+      "capabilities": ["ai-genai"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Stored user history in Supabase with MCP-connected context retrieval.",
+        "medium": "Persisted user health data and history in Supabase with MCP-connected AI context retrieval.",
+        "long": "Stored user health data and history in Supabase with Model Context Protocol (MCP) access for AI context retrieval."
+      }
+    },
+    {
+      "id": "F-PROJ-YT-001",
+      "role_id": "independent_projects",
+      "project_id": "youtube_content_automation",
+      "raw": "Engineered an agentic AI pipeline (Python, AI APIs) automating topic research -> script -> voiceover -> video assembly -> upload.",
+      "skills": ["Python", "Agentic AI", "LLM Integration"],
+      "capabilities": ["ai-genai", "automation"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Engineered an automated Python agentic AI content production pipeline.",
+        "medium": "Engineered a Python agentic AI workflow automating topic research, scripting, voiceover, assembly, and upload.",
+        "long": "Engineered an agentic AI pipeline in Python automating end-to-end topic research -> script -> voiceover -> video assembly -> upload."
+      }
+    },
+    {
+      "id": "F-PROJ-YT-002",
+      "role_id": "independent_projects",
+      "project_id": "youtube_content_automation",
+      "raw": "Designed task-specific AI agents with tool calling and hand-offs, orchestrated as an autonomous multi-step workflow.",
+      "skills": ["Agentic AI", "AI Agents"],
+      "capabilities": ["ai-genai"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Built task-specific AI agents with tool calling and multi-step hand-offs.",
+        "medium": "Designed task-specific AI agents using tool calling and hand-offs in an autonomous multi-step workflow.",
+        "long": "Designed task-specific AI agents with tool calling and hand-offs, orchestrated as an autonomous multi-step workflow."
+      }
+    },
+    {
+      "id": "F-PROJ-YT-003",
+      "role_id": "independent_projects",
+      "project_id": "youtube_content_automation",
+      "raw": "Used text embeddings and semantic search for topic discovery and de-duplication of published content.",
+      "skills": ["Embeddings"],
+      "capabilities": ["ai-genai"],
+      "metrics": [],
+      "domains": ["ai"],
+      "seniority_signal": "execution",
+      "proof_level": "verified_by_document",
+      "variants": {
+        "short": "Applied text embeddings and semantic search for topic discovery and deduplication.",
+        "medium": "Used text embeddings and semantic search for automated topic discovery and content de-duplication.",
+        "long": "Applied text embeddings and semantic search to automate topic discovery and de-duplication of published content."
+      }
+    }
+  ]
+}

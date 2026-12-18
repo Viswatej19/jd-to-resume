@@ -1,20 +1,21 @@
-"""Headless LibreOffice DOCX->PDF conversion, custom font registration, and PyMuPDF inspection."""
+"""Headless LibreOffice DOCX->PDF conversion, custom font registration, and PyMuPDF/DOCX layout checks."""
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
 import fitz  # PyMuPDF
-
-from src.doc_builder import tighten_docx_spacing
-from src.schemas import PDFVerificationResult
+from lxml import etree
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_FONTS_DIR = ROOT_DIR / "fonts"
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+W = f"{{{W_NS}}}"
 
 
 class LibreOfficeNotFoundError(RuntimeError):
@@ -127,88 +128,83 @@ def convert_docx_to_pdf_libreoffice(
     return pdf_path
 
 
+def inspect_docx_layout_constraints(docx_path: Path) -> Tuple[float, float, float]:
+    """Measure (min_font_pt, min_margin_inches, min_line_spacing) directly from DOCX XML."""
+    with zipfile.ZipFile(docx_path, "r") as z:
+        root = etree.fromstring(z.read("word/document.xml"))
+    body = root.find(W + "body")
+    assert body is not None
+
+    font_pts: List[float] = []
+    line_spacings: List[float] = []
+    margins_in: List[float] = []
+
+    for p in body.findall(W + "p"):
+        p_text = "".join(t.text or "" for t in p.findall(f".//{W}t"))
+        if not p_text.strip():
+            continue
+        ppr = p.find(W + "pPr")
+        if ppr is not None:
+            sp = ppr.find(W + "spacing")
+            if sp is not None:
+                line_val = sp.get(W + "line")
+                line_rule = sp.get(W + "lineRule", "auto")
+                if line_val and line_val.isdigit() and line_rule == "auto":
+                    line_spacings.append(round(int(line_val) / 240.0, 3))
+        for r in p.findall(f".//{W}r"):
+            r_text = "".join(t.text or "" for t in r.findall(W + "t"))
+            if not r_text.strip():
+                continue
+            rpr = r.find(W + "rPr")
+            if rpr is not None:
+                sz = rpr.find(W + "sz")
+                if sz is not None and sz.get(W + "val", "").isdigit():
+                    font_pts.append(int(sz.get(W + "val")) / 2.0)
+
+    sect_pr = body.find(W + "sectPr")
+    if sect_pr is not None:
+        pg_mar = sect_pr.find(W + "pgMar")
+        if pg_mar is not None:
+            for side in ("top", "bottom", "left", "right"):
+                val = pg_mar.get(W + side)
+                if val and val.isdigit():
+                    margins_in.append(round(int(val) / 1440.0, 3))
+
+    return (
+        min(font_pts) if font_pts else 10.0,
+        min(margins_in) if margins_in else 0.5,
+        min(line_spacings) if line_spacings else 1.0,
+    )
+
+
 def inspect_and_render_pdf(
     pdf_path: Path,
     zoom: float = 2.0,
-) -> Tuple[int, bool, List[int], List[bytes]]:
-    """Verify PDF page count, ATS text selectability, and render PNG previews via PyMuPDF."""
+) -> Tuple[int, bool, List[int], List[bytes], str]:
+    """Verify PDF page count, ATS text selectability, full extracted text, and PNG previews."""
     doc = fitz.open(str(pdf_path))
     try:
         page_count = len(doc)
         chars_per_page: List[int] = []
         page_images_png: List[bytes] = []
+        extracted_pages: List[str] = []
         matrix = fitz.Matrix(zoom, zoom)
 
         for page in doc:
             extracted = page.get_text("text").strip()
+            extracted_pages.append(extracted)
             chars_per_page.append(len(extracted))
             pix = page.get_pixmap(matrix=matrix, alpha=False)
             page_images_png.append(pix.tobytes("png"))
 
+        full_text = "\n\n".join(extracted_pages)
+        has_garbled = "\ufffd" in full_text
         ats_selectable = (
             page_count > 0
+            and not has_garbled
             and all(count > 20 for count in chars_per_page)
             and sum(chars_per_page) > 200
         )
-        return page_count, ats_selectable, chars_per_page, page_images_png
+        return page_count, ats_selectable, chars_per_page, page_images_png, full_text
     finally:
         doc.close()
-
-
-def convert_docx_bytes_to_verified_pdf(
-    docx_bytes: bytes,
-    target_pages: int = 2,
-    zoom: float = 2.0,
-) -> PDFVerificationResult:
-    """Convert DOCX bytes -> verified PDF inside TemporaryDirectory with 2-page auto-safeguard."""
-    soffice_bin = find_libreoffice_binary()
-
-    with tempfile.TemporaryDirectory(prefix="ats_resume_") as tmp_str:
-        tmp_dir = Path(tmp_str)
-        docx_path = tmp_dir / "tailored_resume.docx"
-        pdf_out_dir = tmp_dir / "pdf_out"
-
-        docx_path.write_bytes(docx_bytes)
-        pdf_path = convert_docx_to_pdf_libreoffice(
-            docx_path=docx_path,
-            out_dir=pdf_out_dir,
-            soffice_bin=soffice_bin,
-        )
-        page_count, ats_selectable, chars_per_page, images = inspect_and_render_pdf(
-            pdf_path, zoom=zoom
-        )
-
-        applied_step = 0
-        adjustment_note: Optional[str] = None
-
-        # Automated 2-Page Safeguard: micro-adjust spacing if content wrapped onto page 3
-        for step in range(1, 5):
-            if page_count <= target_pages:
-                break
-            docx_path.write_bytes(docx_bytes)
-            note = tighten_docx_spacing(docx_path, step=step)
-            pdf_path.unlink(missing_ok=True)
-            pdf_path = convert_docx_to_pdf_libreoffice(
-                docx_path=docx_path,
-                out_dir=pdf_out_dir,
-                soffice_bin=soffice_bin,
-            )
-            page_count, ats_selectable, chars_per_page, images = inspect_and_render_pdf(
-                pdf_path, zoom=zoom
-            )
-            applied_step = step
-            adjustment_note = note
-
-        final_pdf_bytes = pdf_path.read_bytes()
-        final_docx_bytes = docx_path.read_bytes()
-
-        return PDFVerificationResult(
-            pdf_bytes=final_pdf_bytes,
-            docx_bytes=final_docx_bytes,
-            page_count=page_count,
-            ats_text_selectable=ats_selectable,
-            chars_per_page=chars_per_page,
-            page_images_png=images,
-            spacing_adjustment_step=applied_step,
-            adjustment_note=adjustment_note,
-        )

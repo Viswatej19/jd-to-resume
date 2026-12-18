@@ -1,0 +1,473 @@
+{
+  "version": "2.0",
+  "skills": [
+    {
+      "canonical": "Azure Databricks",
+      "aliases": ["Databricks", "Azure Databricks", "Databricks Lakehouse", "Databricks Notebooks", "Notebooks"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Databricks Workflows",
+      "aliases": ["Databricks Workflows", "Databricks Jobs"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Delta Lake",
+      "aliases": ["Delta Lake", "Delta", "Delta Tables", "MERGE", "Upserts", "Incremental Loads"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Unity Catalog",
+      "aliases": ["Unity Catalog"],
+      "category": "Governance & Security",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "PySpark",
+      "aliases": ["PySpark", "Apache Spark", "Spark"],
+      "category": "Languages & Compute",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Spark SQL",
+      "aliases": ["Spark SQL"],
+      "category": "Languages & Compute",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "SQL",
+      "aliases": ["SQL", "SQL (Advanced)", "Advanced SQL", "SQL Optimization"],
+      "category": "Languages & Compute",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Python",
+      "aliases": ["Python", "Python Automation"],
+      "category": "Languages & Compute",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Azure Data Factory",
+      "aliases": ["Azure Data Factory", "ADF", "ADF Pipelines", "ADF Triggers"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "ADLS Gen2",
+      "aliases": ["ADLS Gen2", "ADLS", "Azure Data Lake Storage", "Azure Data Lake Storage Gen2", "Blob Storage"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Medallion Architecture",
+      "aliases": ["Medallion Architecture", "Medallion", "Bronze/Silver/Gold", "Bronze-Silver-Gold", "Lakehouse"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "ETL/ELT Pipelines",
+      "aliases": ["ETL", "ELT", "ETL/ELT", "ETL/ELT Pipelines", "Data Pipelines", "Data Ingestion", "Pipeline Orchestration"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Dimensional Modelling",
+      "aliases": ["Dimensional Modelling", "Dimensional Modeling", "Data Modelling", "Data Modeling", "Fact & Dimension Tables", "Fact and Dimension Tables", "Star Schema"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Slowly Changing Dimensions",
+      "aliases": ["Slowly Changing Dimensions", "SCD"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Partitioning",
+      "aliases": ["Partitioning", "Table Partitioning"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Data Quality",
+      "aliases": ["Data Quality", "Data Quality Controls", "Data Quality Validation", "Data Integrity", "Integrity"],
+      "category": "Governance & Security",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Data Validation",
+      "aliases": ["Data Validation", "Consistency Validation", "Validating", "Validations"],
+      "category": "Governance & Security",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Data Migration",
+      "aliases": ["Data Migration", "Platform Migration", "UDW Migration"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Data Warehousing",
+      "aliases": ["Data Warehousing", "Enterprise Data Warehouse", "UDW"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Performance & Query Optimization",
+      "aliases": ["Performance & Query Optimization", "Performance Tuning", "Query Optimization", "SQL Optimization", "Optimized Performance"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Data Governance",
+      "aliases": ["Data Governance", "Offshore Data Access Compliance", "Access Governance", "Secure Data Handling"],
+      "category": "Governance & Security",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Oracle",
+      "aliases": ["Oracle", "On-prem Oracle"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Teradata",
+      "aliases": ["Teradata"],
+      "category": "Data Platforms & Cloud",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "GitHub",
+      "aliases": ["GitHub", "Git"],
+      "category": "CI/CD & DevOps",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "GitHub Actions",
+      "aliases": ["GitHub Actions", "CI/CD", "DevOps"],
+      "category": "CI/CD & DevOps",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Docker",
+      "aliases": ["Docker", "Python Containers", "Python-containerized", "Containerization", "Container-based"],
+      "category": "CI/CD & DevOps",
+      "status": "evidenced",
+      "is_ai": false,
+      "note": "Legacy Python container workloads replaced with Databricks Workflows"
+    },
+    {
+      "canonical": "Databricks Genie",
+      "aliases": ["Databricks Genie", "Genie", "Genie Agent", "Genie Agents"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "Agentic AI",
+      "aliases": ["Agentic AI", "AI Agents", "Multi-Agent"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "AI Agents",
+      "aliases": ["AI Agents", "Tool Calling"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "LLM Integration",
+      "aliases": ["LLM Integration", "LLM", "GPT API", "AI APIs"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "Prompt Engineering",
+      "aliases": ["Prompt Engineering"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "Embeddings",
+      "aliases": ["Embeddings", "Text Embeddings", "Semantic Search"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "RAG Architecture",
+      "aliases": ["RAG", "RAG Architecture"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "Supabase",
+      "aliases": ["Supabase"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "MCP",
+      "aliases": ["MCP", "Model Context Protocol"],
+      "category": "AI / GenAI",
+      "status": "evidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "REST APIs",
+      "aliases": ["REST APIs", "REST API", "API Ingestion", "API-based Ingestion"],
+      "category": "CI/CD & DevOps",
+      "status": "bridge_only",
+      "bridge_rule": "REST APIs appear only in independent project (AI Health Analyser); omit API ingestion from Optum experience unless confirmed in Evidence Intake.",
+      "is_ai": true
+    },
+    {
+      "canonical": "Stakeholder Management",
+      "aliases": ["Stakeholder Management", "Stakeholders", "Business Partners", "Relationship Management"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Cross-functional Coordination",
+      "aliases": ["Cross-functional Coordination", "Cross-team Alignment", "QA Coordination", "Aligning Data, QA"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Onshore-Offshore Collaboration",
+      "aliases": ["Onshore-Offshore Collaboration", "Onshore Teams", "Onshore Leadership"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Mentoring",
+      "aliases": ["Mentoring", "Code Reviews"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "KT Sessions",
+      "aliases": ["KT Sessions", "KT Session", "Knowledge Transfer"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "BRD / Requirements Gathering",
+      "aliases": ["BRD", "Requirements Gathering"],
+      "category": "Collaboration & Leadership",
+      "status": "evidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Metadata Management",
+      "aliases": ["Metadata Management", "Data Catalog", "Naming Standards"],
+      "category": "Governance & Security",
+      "status": "bridge_only",
+      "bridge_rule": "Bridge truthfully from Unity Catalog governance on Gold tables (F-GENIE-002) and naming standards (F-DECOM-004).",
+      "is_ai": false
+    },
+    {
+      "canonical": "Monitoring & Observability",
+      "aliases": ["Monitoring", "Observability", "Observable Pipeline", "Troubleshooting", "Pipeline Monitoring", "Debugging", "Resolving Migration Blockers"],
+      "category": "Operations & Reliability",
+      "status": "bridge_only",
+      "bridge_rule": "Bridge truthfully from modular observable pipeline design cutting debugging/troubleshooting effort (F-340B-003, F-POCOS-008).",
+      "is_ai": false
+    },
+    {
+      "canonical": "Production Support",
+      "aliases": ["Production Support", "Operational Resiliency", "Operational Reliability", "Production Releases"],
+      "category": "Operations & Reliability",
+      "status": "bridge_only",
+      "bridge_rule": "Bridge truthfully from production releases, Global Report deploy, and production 340B workflows (F-POCOS-001, F-POCOS-005, F-340B-003) without claiming unverified 24x7 on-call or incident SLAs.",
+      "is_ai": false
+    },
+    {
+      "canonical": "Secure Data Handling",
+      "aliases": ["Secure Data Handling", "Access Provisioning", "Data Access Compliance", "Denial Data Access"],
+      "category": "Governance & Security",
+      "status": "bridge_only",
+      "bridge_rule": "Bridge truthfully from Unity Catalog governance, access provisioning, and offshore data-access compliance mapping (F-GENIE-002, F-POCOS-008, F-POCOS-009).",
+      "is_ai": false
+    },
+    {
+      "canonical": "Snowflake",
+      "aliases": ["Snowflake"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Pinecone",
+      "aliases": ["Pinecone", "Vector Databases", "Vector DB"],
+      "category": "AI / GenAI",
+      "status": "unevidenced",
+      "is_ai": true
+    },
+    {
+      "canonical": "Power BI",
+      "aliases": ["Power BI"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Kafka",
+      "aliases": ["Kafka", "Apache Kafka", "Confluent"],
+      "category": "Streaming & Messaging",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Spark Structured Streaming",
+      "aliases": ["Structured Streaming", "Spark Streaming", "Streaming", "Streaming Data", "Real-time Streaming"],
+      "category": "Streaming & Messaging",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Autosys",
+      "aliases": ["Autosys"],
+      "category": "Scheduling",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Informatica",
+      "aliases": ["Informatica", "PowerCenter", "IDMC"],
+      "category": "Legacy ETL",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Netezza",
+      "aliases": ["Netezza", "IBM Netezza"],
+      "category": "Legacy Databases",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "PL/SQL",
+      "aliases": ["PL/SQL", "PLSQL"],
+      "category": "Languages & Compute",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Auto Loader",
+      "aliases": ["Auto Loader", "Autoloader", "Databricks Auto Loader"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Delta Live Tables",
+      "aliases": ["Delta Live Tables", "DLT"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Terraform",
+      "aliases": ["Terraform"],
+      "category": "CI/CD & DevOps",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "AWS",
+      "aliases": ["AWS", "Amazon Web Services", "S3", "Glue", "EMR", "Redshift"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "GCP",
+      "aliases": ["GCP", "Google Cloud", "BigQuery", "Dataflow"],
+      "category": "Data Platforms & Cloud",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Airflow",
+      "aliases": ["Airflow", "Apache Airflow"],
+      "category": "Scheduling",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "dbt",
+      "aliases": ["dbt", "dbt Core", "dbt Cloud"],
+      "category": "Data Engineering & Lakehouse",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Vendor Management",
+      "aliases": ["Vendor Management", "Vendor Coordination"],
+      "category": "Collaboration & Leadership",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "On-call Rotation",
+      "aliases": ["On-call", "On call", "PagerDuty", "24x7 Support", "Incident SLA"],
+      "category": "Operations & Reliability",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "HIPAA / PHI",
+      "aliases": ["HIPAA", "PHI", "PII", "GDPR"],
+      "category": "Governance & Security",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Encryption & Masking",
+      "aliases": ["Encryption", "Data Masking", "RBAC", "Row-Level Security", "Column Masking"],
+      "category": "Governance & Security",
+      "status": "unevidenced",
+      "is_ai": false
+    }
+  ]
+}

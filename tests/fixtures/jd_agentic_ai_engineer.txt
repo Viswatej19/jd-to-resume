@@ -1,0 +1,8 @@
+Senior AI & Data Engineer — Enterprise Agentic Analytics
+
+Experience: 4+ years building cloud data platforms and production AI/LLM applications.
+Must have strong experience with Python, SQL, Azure Databricks, Unity Catalog, and Delta Lake.
+Hands-on experience building production Agentic AI workflows, LLM integrations, tool calling, RAG / semantic search, and prompt engineering.
+Experience integrating REST APIs, vector/embedding pipelines, and structured data governance with Unity Catalog.
+Ability to design end-to-end medallion pipelines (PySpark / ADF / ADLS Gen2) feeding AI-driven self-service products and MCP-enabled context retrieval.
+Strong stakeholder collaboration, mentoring, and CI/CD automation (GitHub Actions).

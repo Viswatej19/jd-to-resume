@@ -1,55 +1,47 @@
-"""DOCX generation via docxtpl and safe spacing micro-adjustments via python-docx."""
+"""V2 DOCX builder using dynamic docxtpl loop blocks, real hyperlinks, >=10pt Calibri, and .txt export."""
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Inches
 from docxtpl import DocxTemplate, RichText
 
-from src.schemas import (
-    Exp340bAutomationSlots,
-    Exp340bGenieSlots,
-    ExpPocosDecommissionSlots,
-    ExpPocosReportingSlots,
-    ExperienceSlots,
-    KeyAchievementsSlots,
-    Project3BulletSlots,
-    ProjectSlots,
-    TailoredResumeOutput,
-    TechnicalSkillsSlots,
-)
+from src.fact_bank import FactBankStore
+from src.schemas import DraftResumeContent, ResumePlan, WrittenSentence
+from src.verifier import strip_markdown_bold
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TEMPLATE_PATH = ROOT_DIR / "templates" / "master_resume_template.docx"
-DEFAULT_STATIC_PROFILE_PATH = ROOT_DIR / "config" / "static_profile.json"
-DEFAULT_MUTABLE_CONTENT_PATH = ROOT_DIR / "config" / "master_mutable_content.json"
 
-
-def load_static_profile(path: Path = DEFAULT_STATIC_PROFILE_PATH) -> Dict[str, Any]:
-    """Load static profile metadata used for filenames and UI summaries."""
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+SECTION_TITLES = {
+    "summary": "PROFESSIONAL SUMMARY",
+    "skills": "TECHNICAL SKILLS",
+    "achievements": "KEY ACHIEVEMENTS",
+    "experience": "PROFESSIONAL EXPERIENCE",
+    "projects": "PROJECTS",
+    "education": "EDUCATION",
+    "certifications": "CERTIFICATIONS",
+}
 
 
 def _slugify_filename_part(value: str) -> str:
-    cleaned = re.sub(r"[^A-Za-z0-9]+", "_", value.strip()).strip("_")
-    return cleaned
+    return re.sub(r"[^A-Za-z0-9]+", "_", value.strip()).strip("_")
 
 
 def build_output_filenames(
+    store: FactBankStore,
     company_name: str = "",
     target_role: str = "",
-    static_profile_path: Path = DEFAULT_STATIC_PROFILE_PATH,
-) -> tuple[str, str]:
-    """Generate clean ATS filenames like FirstName_LastName_Company_Resume.pdf."""
-    profile = load_static_profile(static_profile_path)
+) -> Tuple[str, str, str]:
+    """Generate clean ATS filenames like FirstName_LastName_Company_Role_Resume.pdf."""
+    prof = store.static_profile
     parts = [
-        _slugify_filename_part(profile.get("first_name", "Viswatej")),
-        _slugify_filename_part(profile.get("last_name", "Bhamidipati")),
+        _slugify_filename_part(prof.get("first_name", "Viswatej")),
+        _slugify_filename_part(prof.get("last_name", "Bhamidipati")),
     ]
     comp = _slugify_filename_part(company_name)
     role = _slugify_filename_part(target_role)
@@ -61,16 +53,16 @@ def build_output_filenames(
         parts.append("Tailored")
     parts.append("Resume")
     stem = "_".join(p for p in parts if p)
-    return f"{stem}.pdf", f"{stem}.docx"
+    return f"{stem}.pdf", f"{stem}.docx", f"{stem}.txt"
 
 
 def markdown_bold_to_richtext(
     text: str,
     font: str = "Calibri",
-    size_half_pts: int = 19,
+    size_half_pts: int = 20,
     color: str = "222222",
 ) -> RichText:
-    """Convert **bold** markers into docxtpl RichText runs matching master XML styling."""
+    """Convert **bold** spans into >=10pt Calibri RichText runs."""
     rt = RichText()
     single_line = re.sub(r"\s*\n+\s*", " ", text).strip()
     tokens = re.split(r"(\*\*[^*\n]+\*\*)", single_line)
@@ -78,151 +70,239 @@ def markdown_bold_to_richtext(
         if not tok:
             continue
         if tok.startswith("**") and tok.endswith("**") and len(tok) > 4:
-            rt.add(
-                tok[2:-2],
-                font=font,
-                size=size_half_pts,
-                color=color,
-                bold=True,
-            )
+            rt.add(tok[2:-2], font=font, size=size_half_pts, color=color, bold=True)
         else:
             clean = tok.replace("**", "")
             if clean:
-                rt.add(
-                    clean,
-                    font=font,
-                    size=size_half_pts,
-                    color=color,
-                    bold=False,
-                )
+                rt.add(clean, font=font, size=size_half_pts, color=color, bold=False)
     return rt
 
 
-def build_docxtpl_context(tailored: TailoredResumeOutput) -> Dict[str, Any]:
-    """Map TailoredResumeOutput into the exact 44 template variables."""
-    context: Dict[str, Any] = {
-        "professional_summary": re.sub(
-            r"\s*\n+\s*", " ", tailored.professional_summary
-        ).strip(),
-        "skills": {
-            k: re.sub(r"\s*\n+\s*", " ", v).strip()
-            for k, v in tailored.technical_skills.as_dict().items()
-        },
-    }
+def build_contact_richtext(tpl: DocxTemplate, store: FactBankStore) -> RichText:
+    """Build contact line with authentic clickable Word hyperlinks for email, LinkedIn, and GitHub."""
+    contact = store.static_profile["contact"]
+    rt = RichText()
 
-    groups = [
-        ("ach", tailored.key_achievements.as_list()),
-        ("exp_340b_auto", tailored.experience.optum_senior_de_340b_automation.as_list()),
-        ("exp_340b_genie", tailored.experience.optum_senior_de_340b_genie_agent.as_list()),
-        ("exp_pocos_rep", tailored.experience.optum_de_analyst_pocos_reporting.as_list()),
-        ("exp_pocos_dec", tailored.experience.optum_de_analyst_pocos_decommission.as_list()),
-        ("proj_health", tailored.projects.ai_health_analyser.as_list()),
-        ("proj_yt", tailored.projects.youtube_content_automation.as_list()),
-    ]
-    for prefix, bullets in groups:
-        for idx, bullet in enumerate(bullets):
-            context[f"{prefix}_{idx}"] = markdown_bold_to_richtext(bullet)
+    rt.add(
+        f"{contact['location']}  |  {contact['phone']}  |  ",
+        font="Calibri",
+        size=20,
+        color="555555",
+    )
 
-    return context
+    email = contact["email"].strip()
+    email_id = tpl.build_url_id(f"mailto:{email}")
+    rt.add(email, font="Calibri", size=20, color="0563C1", underline="single", url_id=email_id)
+
+    li = contact.get("linkedin_url", "").strip()
+    if li:
+        rt.add("  |  ", font="Calibri", size=20, color="555555")
+        li_id = tpl.build_url_id(li)
+        li_display = re.sub(r"^https?://(?:www\.)?", "", li).rstrip("/")
+        rt.add(li_display, font="Calibri", size=20, color="0563C1", underline="single", url_id=li_id)
+
+    gh = contact.get("github_url", "").strip()
+    if gh:
+        rt.add("  |  ", font="Calibri", size=20, color="555555")
+        gh_id = tpl.build_url_id(gh)
+        gh_display = re.sub(r"^https?://(?:www\.)?", "", gh).rstrip("/")
+        rt.add(gh_display, font="Calibri", size=20, color="0563C1", underline="single", url_id=gh_id)
+
+    return rt
 
 
-def render_tailored_docx(
-    tailored: TailoredResumeOutput,
+def _apply_page_size(docx_path: Path, page_size: Literal["Letter", "A4"]) -> None:
+    """Ensure Letter (8.5x11in) or A4 (8.27x11.69in) and right-tab alignment."""
+    doc = Document(str(docx_path))
+    for sec in doc.sections:
+        if page_size == "A4":
+            sec.page_width = Inches(8.27)
+            sec.page_height = Inches(11.69)
+            right_tab_twips = 9890
+        else:
+            sec.page_width = Inches(8.5)
+            sec.page_height = Inches(11.0)
+            right_tab_twips = 10224
+
+    if page_size == "A4":
+        for p in doc.paragraphs:
+            pPr = p._p.pPr
+            if pPr is None:
+                continue
+            tabs = pPr.find(qn("w:tabs"))
+            if tabs is not None:
+                for tb in tabs.findall(qn("w:tab")):
+                    if tb.get(qn("w:val")) == "right":
+                        tb.set(qn("w:pos"), str(right_tab_twips))
+
+    doc.save(str(docx_path))
+
+
+def render_v2_docx(
+    draft: DraftResumeContent,
+    plan: ResumePlan,
+    store: FactBankStore,
     output_docx_path: Path,
+    *,
+    page_size: Literal["Letter", "A4"] = "Letter",
     template_path: Path = DEFAULT_TEMPLATE_PATH,
 ) -> Path:
-    """Inject tailored structured data into master_resume_template.docx using docxtpl."""
+    """Render DraftResumeContent into the dynamic loop DOCX template."""
     tpl = DocxTemplate(str(template_path))
-    context = build_docxtpl_context(tailored)
+    prof = store.static_profile
+    role_meta_by_id = {r["role_id"]: r for r in prof["experience_roles"]}
+    sp_meta_by_id = {
+        sp["subproject_id"]: sp
+        for r in prof["experience_roles"]
+        for sp in r["subprojects"]
+    }
+    proj_meta_by_id = {p["project_id"]: p for p in prof["projects"]}
+
+    role_draft_map = {r.role_id: r for r in draft.roles}
+    proj_draft_map = {p.project_id: p for p in draft.projects}
+
+    sections: List[Dict[str, Any]] = []
+    for sec_key in plan.section_order:
+        if sec_key == "summary":
+            sections.append(
+                {
+                    "kind": "summary",
+                    "title": SECTION_TITLES["summary"],
+                    "summary_text": " ".join(
+                        strip_markdown_bold(s.text) for s in draft.summary_sentences
+                    ),
+                }
+            )
+        elif sec_key == "skills" and draft.skill_rows:
+            sections.append(
+                {
+                    "kind": "skills",
+                    "title": SECTION_TITLES["skills"],
+                    "skill_rows": [
+                        {"label": r.category_label, "values": ", ".join(r.skills)}
+                        for r in draft.skill_rows
+                        if r.skills
+                    ],
+                }
+            )
+        elif sec_key == "achievements" and draft.achievements:
+            sections.append(
+                {
+                    "kind": "bullets",
+                    "title": SECTION_TITLES["achievements"],
+                    "bullets": [{"rt": markdown_bold_to_richtext(b.text)} for b in draft.achievements],
+                }
+            )
+        elif sec_key == "experience":
+            rendered_roles: List[Dict[str, Any]] = []
+            for p_role in plan.roles:
+                r_meta = role_meta_by_id[p_role.role_id]
+                d_role = role_draft_map.get(p_role.role_id)
+                d_sp_map = {sp.subproject_id: sp for sp in d_role.subprojects} if d_role else {}
+                subprojects_out: List[Dict[str, Any]] = []
+                for p_sp in p_role.subprojects:
+                    d_sp = d_sp_map.get(p_sp.subproject_id)
+                    if not d_sp or not d_sp.bullets:
+                        continue
+                    subprojects_out.append(
+                        {
+                            "title": sp_meta_by_id[p_sp.subproject_id]["title"],
+                            "bullets": [{"rt": markdown_bold_to_richtext(b.text)} for b in d_sp.bullets],
+                        }
+                    )
+                if subprojects_out:
+                    rendered_roles.append(
+                        {
+                            "title": r_meta["title"],
+                            "project_tag": r_meta["project_tag"],
+                            "dates": r_meta["dates"],
+                            "company": r_meta["company"],
+                            "location": r_meta["location"],
+                            "subprojects": subprojects_out,
+                        }
+                    )
+            if rendered_roles:
+                sections.append(
+                    {
+                        "kind": "experience",
+                        "title": SECTION_TITLES["experience"],
+                        "roles": rendered_roles,
+                    }
+                )
+        elif sec_key == "projects" and (draft.projects_compact_line is not None or draft.projects):
+            compact_rt = (
+                markdown_bold_to_richtext(draft.projects_compact_line.text)
+                if draft.projects_compact_line is not None
+                else None
+            )
+            proj_out: List[Dict[str, Any]] = []
+            for p_proj in plan.projects:
+                d_proj = proj_draft_map.get(p_proj.project_id)
+                if not d_proj or not d_proj.bullets:
+                    continue
+                p_meta = proj_meta_by_id[p_proj.project_id]
+                proj_out.append(
+                    {
+                        "title": p_meta["title"],
+                        "stack": p_meta["stack"],
+                        "bullets": [{"rt": markdown_bold_to_richtext(b.text)} for b in d_proj.bullets],
+                    }
+                )
+            if compact_rt is not None or proj_out:
+                sections.append(
+                    {
+                        "kind": "projects",
+                        "title": SECTION_TITLES["projects"],
+                        "compact_rt": compact_rt,
+                        "projects": proj_out,
+                    }
+                )
+        elif sec_key == "education":
+            sections.append(
+                {
+                    "kind": "education",
+                    "title": SECTION_TITLES["education"],
+                    "education": prof["education"],
+                }
+            )
+        elif sec_key == "certifications":
+            sections.append(
+                {
+                    "kind": "certifications",
+                    "title": SECTION_TITLES["certifications"],
+                    "certifications": prof["certifications"],
+                }
+            )
+
+    context = {
+        "full_name": prof["full_name"].upper(),
+        "headline": draft.headline,
+        "contact_rt": build_contact_richtext(tpl, store),
+        "sections": sections,
+    }
+
     tpl.render(context, autoescape=True)
     output_docx_path = Path(output_docx_path)
     output_docx_path.parent.mkdir(parents=True, exist_ok=True)
     tpl.save(str(output_docx_path))
+    _apply_page_size(output_docx_path, page_size)
     return output_docx_path
 
 
-def build_master_baseline_output(
-    mutable_content_path: Path = DEFAULT_MUTABLE_CONTENT_PATH,
-) -> TailoredResumeOutput:
-    """Construct a TailoredResumeOutput directly from master_mutable_content.json (no API call)."""
-    from src.schemas import ATSKeywordReport
-
-    data = json.loads(Path(mutable_content_path).read_text(encoding="utf-8"))
-    exp_lookup: Dict[tuple[str, str], list[str]] = {}
-    for role in data["experience"]:
-        for sp in role["subprojects"]:
-            exp_lookup[(role["role_id"], sp["subproject_id"])] = [
-                b.get("master_markdown", b["text"]) for b in sp["bullets"]
-            ]
-
-    proj_lookup: Dict[str, list[str]] = {
-        p["project_id"]: [b.get("master_markdown", b["text"]) for b in p["bullets"]]
-        for p in data["projects"]
-    }
-
-    def _slot_dict(items: list[str]) -> Dict[str, str]:
-        return {f"b{i}": val for i, val in enumerate(items)}
-
-    return TailoredResumeOutput(
-        professional_summary=data["professional_summary"]["text"],
-        key_achievements=KeyAchievementsSlots(
-            **_slot_dict([b.get("master_markdown", b["text"]) for b in data["key_achievements"]])
-        ),
-        technical_skills=TechnicalSkillsSlots(
-            **{k: v["text"] for k, v in data["technical_skills"].items()}
-        ),
-        experience=ExperienceSlots(
-            optum_senior_de_340b_automation=Exp340bAutomationSlots(
-                **_slot_dict(exp_lookup[("optum_senior_de", "340b_automation")])
-            ),
-            optum_senior_de_340b_genie_agent=Exp340bGenieSlots(
-                **_slot_dict(exp_lookup[("optum_senior_de", "340b_genie_agent")])
-            ),
-            optum_de_analyst_pocos_reporting=ExpPocosReportingSlots(
-                **_slot_dict(exp_lookup[("optum_de_analyst", "pocos_reporting_migration")])
-            ),
-            optum_de_analyst_pocos_decommission=ExpPocosDecommissionSlots(
-                **_slot_dict(exp_lookup[("optum_de_analyst", "pocos_decommission_automation")])
-            ),
-        ),
-        projects=ProjectSlots(
-            ai_health_analyser=Project3BulletSlots(
-                **_slot_dict(proj_lookup["ai_health_analyser"])
-            ),
-            youtube_content_automation=Project3BulletSlots(
-                **_slot_dict(proj_lookup["youtube_content_automation"])
-            ),
-        ),
-        ats_report=ATSKeywordReport(
-            estimated_ats_score=100,
-            jd_role_summary="Master baseline verification sample (no OpenAI call).",
-            matched_tier1_keywords=[],
-            bridged_tier2_keywords=[],
-            excluded_tier3_keywords=[],
-        ),
-    )
-
-
-def tighten_docx_spacing(docx_path: Path, step: int) -> Optional[str]:
-    """Micro-adjust paragraph spacing/margins in-place to resolve minor 3-page overflow.
-
-    Returns a short human-readable description of the adjustment applied.
-    """
+def tighten_docx_spacing_within_floor(docx_path: Path, step: int) -> Optional[str]:
+    """Adjust paragraph padding/margins strictly within layout floor (margin >= 0.5in, line >= 1.0, font >= 10pt)."""
     if step <= 0:
         return None
 
-    # Progressive micro-tightening presets keeping font sizes completely intact
+    # Never go below 0.50 in margins or 1.0 line spacing (240 twips)
     presets = {
-        1: {"spacing_scale": 0.85, "line_spacing": 0.985, "margin_tb": None},
-        2: {"spacing_scale": 0.70, "line_spacing": 0.965, "margin_tb": None},
-        3: {"spacing_scale": 0.55, "line_spacing": 0.945, "margin_tb": 0.50},
-        4: {"spacing_scale": 0.40, "line_spacing": 0.925, "margin_tb": 0.46},
+        1: {"padding_scale": 0.75, "margin_tb": 0.52},
+        2: {"padding_scale": 0.55, "margin_tb": 0.50},
     }
-    cfg = presets.get(step, presets[4])
+    cfg = presets.get(step, presets[2])
 
     doc = Document(str(docx_path))
-
-    for idx, para in enumerate(doc.paragraphs):
+    for para in doc.paragraphs:
         pPr = para._p.pPr
         if pPr is None:
             continue
@@ -233,25 +313,110 @@ def tighten_docx_spacing(docx_path: Path, step: int) -> Optional[str]:
                 if raw is not None and raw.isdigit():
                     val = int(raw)
                     if val > 0:
-                        spacing.set(qn(attr_name), str(max(0, int(round(val * cfg["spacing_scale"])))))
+                        spacing.set(qn(attr_name), str(max(0, int(round(val * cfg["padding_scale"])))))
+            # Enforce line spacing >= 1.0 (240 twips)
+            line_raw = spacing.get(qn("w:line"))
+            if line_raw is not None and line_raw.isdigit() and int(line_raw) > 240:
+                spacing.set(qn("w:line"), "240")
 
-        # Slightly tighten line spacing on body/bullet/skill paragraphs (skip header lines 0..2)
-        if idx >= 4 and para.text.strip():
-            para.paragraph_format.line_spacing = cfg["line_spacing"]
-
-    if cfg["margin_tb"] is not None:
-        for sec in doc.sections:
-            sec.top_margin = Inches(cfg["margin_tb"])
-            sec.bottom_margin = Inches(cfg["margin_tb"])
+    for sec in doc.sections:
+        sec.top_margin = Inches(max(0.50, cfg["margin_tb"]))
+        sec.bottom_margin = Inches(max(0.50, cfg["margin_tb"]))
 
     doc.save(str(docx_path))
-
-    if cfg["margin_tb"] is not None:
-        return (
-            f"Auto-fit Step {step}: tightened paragraph spacing "
-            f"(line={cfg['line_spacing']}) and top/bottom margins ({cfg['margin_tb']} in) to lock 2 pages."
-        )
     return (
-        f"Auto-fit Step {step}: micro-adjusted paragraph spacing "
-        f"(line={cfg['line_spacing']}) to lock 2 pages."
+        f"Floor-safe spacing fit Step {step}: trimmed paragraph padding "
+        f"(line>=1.0, top/bottom margins={cfg['margin_tb']}in)."
     )
+
+
+def build_plain_text_resume(
+    draft: DraftResumeContent,
+    plan: ResumePlan,
+    store: FactBankStore,
+) -> str:
+    """Export an ATS-clean plain-text (.txt) version of the tailored resume."""
+    prof = store.static_profile
+    contact = prof["contact"]
+    role_meta_by_id = {r["role_id"]: r for r in prof["experience_roles"]}
+    sp_meta_by_id = {
+        sp["subproject_id"]: sp
+        for r in prof["experience_roles"]
+        for sp in r["subprojects"]
+    }
+    proj_meta_by_id = {p["project_id"]: p for p in prof["projects"]}
+    role_draft_map = {r.role_id: r for r in draft.roles}
+    proj_draft_map = {p.project_id: p for p in draft.projects}
+
+    contact_parts = [contact["location"], contact["phone"], contact["email"]]
+    if contact.get("linkedin_url"):
+        contact_parts.append(contact["linkedin_url"])
+    if contact.get("github_url"):
+        contact_parts.append(contact["github_url"])
+
+    lines: List[str] = [
+        prof["full_name"].upper(),
+        draft.headline,
+        " | ".join(contact_parts),
+        "",
+    ]
+
+    for sec_key in plan.section_order:
+        if sec_key == "summary":
+            lines.extend([
+                SECTION_TITLES["summary"],
+                " ".join(strip_markdown_bold(s.text) for s in draft.summary_sentences),
+                "",
+            ])
+        elif sec_key == "skills" and draft.skill_rows:
+            lines.append(SECTION_TITLES["skills"])
+            for r in draft.skill_rows:
+                if r.skills:
+                    lines.append(f"{r.category_label}: {', '.join(r.skills)}")
+            lines.append("")
+        elif sec_key == "achievements" and draft.achievements:
+            lines.append(SECTION_TITLES["achievements"])
+            for b in draft.achievements:
+                lines.append(f"• {strip_markdown_bold(b.text)}")
+            lines.append("")
+        elif sec_key == "experience":
+            lines.append(SECTION_TITLES["experience"])
+            for p_role in plan.roles:
+                r_meta = role_meta_by_id[p_role.role_id]
+                d_role = role_draft_map.get(p_role.role_id)
+                d_sp_map = {sp.subproject_id: sp for sp in d_role.subprojects} if d_role else {}
+                lines.append(f"{r_meta['title']} | {r_meta['project_tag']} ({r_meta['dates']})")
+                lines.append(f"{r_meta['company']} · {r_meta['location']}")
+                for p_sp in p_role.subprojects:
+                    d_sp = d_sp_map.get(p_sp.subproject_id)
+                    if not d_sp or not d_sp.bullets:
+                        continue
+                    lines.append(sp_meta_by_id[p_sp.subproject_id]["title"])
+                    for b in d_sp.bullets:
+                        lines.append(f"• {strip_markdown_bold(b.text)}")
+            lines.append("")
+        elif sec_key == "projects" and (draft.projects_compact_line is not None or draft.projects):
+            lines.append(SECTION_TITLES["projects"])
+            if draft.projects_compact_line is not None:
+                lines.append(f"• {strip_markdown_bold(draft.projects_compact_line.text)}")
+            for p_proj in plan.projects:
+                d_proj = proj_draft_map.get(p_proj.project_id)
+                if not d_proj or not d_proj.bullets:
+                    continue
+                p_meta = proj_meta_by_id[p_proj.project_id]
+                lines.append(f"{p_meta['title']} | Stack: {p_meta['stack']}")
+                for b in d_proj.bullets:
+                    lines.append(f"• {strip_markdown_bold(b.text)}")
+            lines.append("")
+        elif sec_key == "education":
+            lines.append(SECTION_TITLES["education"])
+            for edu in prof["education"]:
+                lines.append(f"{edu['degree']} — {edu['institution']}")
+            lines.append("")
+        elif sec_key == "certifications":
+            lines.append(SECTION_TITLES["certifications"])
+            for cert in prof["certifications"]:
+                lines.append(cert)
+            lines.append("")
+
+    return "\n".join(lines).strip() + "\n"
