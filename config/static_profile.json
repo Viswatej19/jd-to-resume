@@ -1,0 +1,104 @@
+{
+  "full_name": "Viswatej Bhamidipati",
+  "first_name": "Viswatej",
+  "last_name": "Bhamidipati",
+  "headline": "Senior Data Engineer | Azure & Databricks | Agentic AI | Healthcare Analytics",
+  "contact": {
+    "location": "Hyderabad, India",
+    "email": "viswatejbhamidipati@gmail.com",
+    "phone": "+91-6303003356",
+    "links": [
+      "linkedin.com",
+      "github.com"
+    ]
+  },
+  "document_layout": {
+    "font_family": "Calibri",
+    "fallback_math_font": "Cambria Math",
+    "page_size": "Letter (8.5 x 11 in)",
+    "margins_inches": {
+      "top": 0.55,
+      "bottom": 0.55,
+      "left": 0.75,
+      "right": 0.75
+    },
+    "target_page_count": 2
+  },
+  "section_order": [
+    "PROFESSIONAL SUMMARY",
+    "KEY ACHIEVEMENTS",
+    "TECHNICAL SKILLS",
+    "PROFESSIONAL EXPERIENCE",
+    "PROJECTS",
+    "EDUCATION",
+    "CERTIFICATIONS"
+  ],
+  "experience_roles": [
+    {
+      "role_id": "optum_senior_de",
+      "title": "Senior Data Engineering Analyst",
+      "project_tag": "340B Project",
+      "dates": "Jan 2026 – Present",
+      "company": "Optum | UnitedHealth Group",
+      "location": "Hyderabad, India",
+      "subprojects": [
+        {
+          "subproject_id": "340b_automation",
+          "title": "340B Automation (TPS & MVP Programs)",
+          "bullet_count": 7
+        },
+        {
+          "subproject_id": "340b_genie_agent",
+          "title": "340B CE Portal - Genie Agent (Agentic AI)",
+          "bullet_count": 5
+        }
+      ]
+    },
+    {
+      "role_id": "optum_de_analyst",
+      "title": "Data Engineering Analyst",
+      "project_tag": "POCOS Application",
+      "dates": "July 2022 – Jan 2026",
+      "company": "Optum | UnitedHealth Group",
+      "location": "Hyderabad, India",
+      "subprojects": [
+        {
+          "subproject_id": "pocos_reporting_migration",
+          "title": "Enterprise Reporting, Data Migration & Governance",
+          "bullet_count": 9
+        },
+        {
+          "subproject_id": "pocos_decommission_automation",
+          "title": "Decommission Management & Automation",
+          "bullet_count": 4
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "project_id": "ai_health_analyser",
+      "title": "AI Health Analyser (Independent Project)",
+      "stack": "Python, GPT API, Supabase, MCP, REST APIs",
+      "bullet_count": 3
+    },
+    {
+      "project_id": "youtube_content_automation",
+      "title": "YouTube Content Automation (Independent Project)",
+      "stack": "Python, AI APIs, Agentic AI, Embeddings, TTS",
+      "bullet_count": 3
+    }
+  ],
+  "education": [
+    {
+      "degree": "B. Tech in Information Technology",
+      "institution": "JNTUH"
+    }
+  ],
+  "certifications": [
+    "Microsoft Certified: Azure Data Engineer Associate (DP-203)",
+    "Microsoft Certified: Azure AI Engineer Associate (AI-102)",
+    "Microsoft Certified: Power BI Data Analyst (PL-300)",
+    "Agentic AI Certification — IIT Madras (Ongoing)"
+  ]
+}

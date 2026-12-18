@@ -1,0 +1,6 @@
+libreoffice-writer
+libreoffice-core
+fonts-liberation
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+fonts-dejavu-core
