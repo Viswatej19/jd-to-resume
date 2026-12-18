@@ -2,16 +2,27 @@
 from __future__ import annotations
 
 import hmac
+import importlib
 import os
 import re
+import sys
 from typing import Literal, Optional
 
 import streamlit as st
 from dotenv import load_dotenv
 
-from src.fact_bank import FactBankStore
-from src.schemas import TailoringRunResult
-from src.tailor import run_v2_pipeline
+try:
+    from src.fact_bank import FactBankStore
+    from src.schemas import TailoringRunResult
+    from src.tailor import run_v2_pipeline
+except ImportError:
+    # Streamlit Community Cloud hot-reloads app.py after git pull while keeping old src.* in sys.modules
+    for _mod in [k for k in list(sys.modules) if k == "src" or k.startswith("src.")]:
+        sys.modules.pop(_mod, None)
+    importlib.invalidate_caches()
+    from src.fact_bank import FactBankStore
+    from src.schemas import TailoringRunResult
+    from src.tailor import run_v2_pipeline
 
 load_dotenv()
 
