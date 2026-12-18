@@ -127,6 +127,7 @@ class ResumePlan(BaseModel):
     roles: List[PlannedRole] = Field(default_factory=list)
     projects_mode: Literal["full", "compact", "omitted"] = "omitted"
     projects: List[PlannedProject] = Field(default_factory=list)
+    certifications_list: List[str] = Field(default_factory=list)
     estimated_lines: int = 0
 
 
@@ -149,9 +150,10 @@ class WrittenSkillRow(BaseModel):
 
 
 class WrittenSubproject(BaseModel):
-    """Tailored bullets for one subproject."""
+    """Tailored bullets and tailored heading for one subproject."""
 
     subproject_id: str
+    title: Optional[str] = None
     bullets: List[WrittenSentence] = Field(default_factory=list)
 
 
@@ -214,7 +216,7 @@ class KeywordHit(BaseModel):
     phrase: str
     count: int
     sections: List[str] = Field(default_factory=list)
-    status: Literal["missing", "single", "strong"]
+    status: Literal["present", "bridged", "honest gap"]
 
 
 class GapActionItem(BaseModel):
@@ -307,6 +309,8 @@ class PDFVerificationResult(BaseModel):
     ats_text_selectable: bool
     chars_per_page: List[int] = Field(default_factory=list)
     page_images_png: List[bytes] = Field(default_factory=list)
+    page2_fill_pct: Optional[float] = None
+    link_urls: List[str] = Field(default_factory=list)
     min_font_pt: Optional[float] = None
     min_margin_inches: Optional[float] = None
     min_line_spacing: Optional[float] = None

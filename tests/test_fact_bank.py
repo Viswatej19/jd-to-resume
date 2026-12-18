@@ -28,17 +28,19 @@ def test_unevidenced_skills_flagged_by_default():
         assert expected in unevidenced, f"Expected '{expected}' to be unevidenced"
 
 
-def test_missing_profile_links_blocked_by_default():
+def test_missing_or_invalid_profile_links_blocked():
     store = FactBankStore.load()
     ok, missing = store.has_valid_profile_links()
-    assert not ok
-    assert set(missing) == {"linkedin_url", "github_url"}
+    assert ok and missing == []
+    assert store.static_profile["contact"]["linkedin_url"] == "https://www.linkedin.com/in/viswatejbhamidipatiprofile"
+    assert store.static_profile["contact"]["github_url"] == "https://github.com/Viswatej19"
 
-    valid_store = copy.deepcopy(store)
-    valid_store.static_profile["contact"]["linkedin_url"] = "https://www.linkedin.com/in/viswatej-test"
-    valid_store.static_profile["contact"]["github_url"] = "https://github.com/viswatej-test"
-    ok2, missing2 = valid_store.has_valid_profile_links()
-    assert ok2 and missing2 == []
+    bad_store = copy.deepcopy(store)
+    bad_store.static_profile["contact"]["linkedin_url"] = "linkedin.com"
+    bad_store.static_profile["contact"]["github_url"] = ""
+    ok2, missing2 = bad_store.has_valid_profile_links()
+    assert not ok2
+    assert set(missing2) == {"linkedin_url", "github_url"}
 
 
 def test_evidence_intake_adds_fact_and_persists_to_temp_files(tmp_path: Path):

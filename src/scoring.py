@@ -1,9 +1,9 @@
-"""Stage G & Sections 8-9: Deterministic Match Report, Interview Prep, and Application Assist."""
+"""Stage G & Sections 8-9: Deterministic Match Report, Keyword Audit, Interview Prep & Application Assist."""
 from __future__ import annotations
 
 import json
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from openai import OpenAI
 
@@ -29,17 +29,17 @@ def draft_to_section_texts(draft: DraftResumeContent, store: FactBankStore) -> D
     sections: Dict[str, str] = {
         "Header": draft.headline,
         "Summary": " ".join(strip_markdown_bold(s.text) for s in draft.summary_sentences),
+        "Key Achievements": " ".join(strip_markdown_bold(b.text) for b in draft.achievements),
         "Skills": " ".join(
             f"{r.category_label}: {', '.join(r.skills)}" for r in draft.skill_rows
-        ),
-        "Key Achievements": " ".join(
-            strip_markdown_bold(b.text) for b in draft.achievements
         ),
     }
 
     exp_parts: List[str] = []
     for role in draft.roles:
         for sp in role.subprojects:
+            if sp.title:
+                exp_parts.append(sp.title)
             exp_parts.extend(strip_markdown_bold(b.text) for b in sp.bullets)
     sections["Experience"] = " ".join(exp_parts)
 
@@ -65,18 +65,19 @@ def _requirement_reflected_in_text(
     resume_text: str,
     store: FactBankStore,
 ) -> bool:
-    """Check whether a requirement's skills or core terms appear in the resume text."""
     for sk in canonical_skills:
         ont = store.ontology_by_canonical.get(sk)
         candidates = [sk, *(ont.aliases if ont else [])]
         if any(_alias_pattern(c).search(resume_text) for c in candidates):
             return True
 
-    # Also check substantive keywords from requirement text (len >= 4)
     tokens = [
         tok
         for tok in re.findall(r"[A-Za-z0-9/+_-]{4,}", req_text.lower())
-        if tok not in {"experience", "strong", "ability", "good", "understanding", "with", "using", "such", "skills", "concept", "concepts", "patterns", "similar", "role", "development"}
+        if tok not in {
+            "experience", "strong", "ability", "good", "understanding", "with", "using",
+            "such", "skills", "concept", "concepts", "patterns", "similar", "role", "development",
+        }
     ]
     if not tokens:
         return False
@@ -85,7 +86,6 @@ def _requirement_reflected_in_text(
 
 
 def _build_years_gap_note(jd: JDProfile, store: FactBankStore) -> Optional[str]:
-    """Generate honest 2-sentence years-gap framing when JD min_years exceeds candidate years."""
     actual_years = store.computed_experience_years()
     if jd.min_years is None or jd.min_years <= actual_years:
         return None
@@ -93,17 +93,32 @@ def _build_years_gap_note(jd: JDProfile, store: FactBankStore) -> Optional[str]:
     return (
         f"With {years_disp} of focused production data engineering experience at Optum (UnitedHealth Group), "
         f"I bring hands-on ownership matching senior-level scope—including a Jan 2026 promotion to Senior Data Engineering Analyst, "
-        f"70% faster 340B Databricks processing, and SQL/Spark optimization across 100M+ record enterprise datasets. "
+        f"70% faster 340B processing, and SQL/Spark optimization across 100M+ record enterprise datasets. "
         f"Having led end-to-end Azure Databricks, ADF, ADLS, and Teradata migration releases alongside onshore governance and QA teams, "
         f"I can step directly into production delivery for this {jd.role_title} role."
     )
 
 
+def _is_bridge_phrase(phrase: str, store: FactBankStore) -> bool:
+    p_low = phrase.strip().lower()
+    for s in store.ontology:
+        if s.status == "bridge_only":
+            if any(c.lower() == p_low or p_low in c.lower() for c in [s.canonical, *s.aliases]):
+                return True
+    return False
+
+
 def _build_interview_prep(
     draft: DraftResumeContent, store: FactBankStore
 ) -> List[InterviewPrepItem]:
-    """Build bullet-level interview questions + 3-line STAR skeletons from fact bank."""
     items: List[InterviewPrepItem] = []
+
+    exp_text_combined = " ".join(
+        strip_markdown_bold(b.text)
+        for r in draft.roles
+        for sp in r.subprojects
+        for b in sp.bullets
+    )
 
     all_bullets = list(draft.achievements)
     for role in draft.roles:
@@ -118,7 +133,9 @@ def _build_interview_prep(
         raw_ctx = " ".join(f.raw for f in facts)
 
         risk_note = None
-        if "$5M" in plain:
+        if "$5M" in plain and "$5M" not in exp_text_combined:
+            risk_note = "Interview risk, needs a backing story: $5M appears only in Key Achievements without an Experience bullet detailing how it was measured."
+        elif "$5M" in plain:
             risk_note = "Verify exact cost-savings breakdown (compute, storage, decommissioned licenses) before the interview."
         elif "70%" in plain:
             risk_note = "Be ready to explain exact before/after runtime baseline comparing Python containers vs Databricks Workflows."
@@ -131,7 +148,7 @@ def _build_interview_prep(
         elif "partition" in plain.lower() or "optimization" in plain.lower() or "100m+" in plain.lower():
             likely_q = "What specific bottlenecks did you diagnose and how did you tune Spark/SQL performance?"
         elif "observable" in plain.lower() or "troubleshooting" in plain.lower() or "monitoring" in plain.lower():
-            likely_q = "How did you structure pipeline observability and troubleshoot failures in production?"
+            likely_q = "How did you structure pipeline observability, monitoring, and debugging?"
         elif "migration" in plain.lower() or "teradata" in plain.lower():
             likely_q = "How did you validate data completeness, consistency, and cutover safety during the Teradata migration?"
 
@@ -150,11 +167,10 @@ def _build_interview_prep(
             )
         )
 
-    # Explicit risk reminder for Snowflake (excluded from skills until evidenced)
     if "Snowflake" in store.unevidenced_skill_names():
         items.append(
             InterviewPrepItem(
-                bullet_text="[Risk Check] Snowflake (currently excluded from Skills until evidenced)",
+                bullet_text="[Risk Check] Snowflake (excluded from Skills until evidenced)",
                 source_fact_ids=[],
                 likely_question="You mentioned Snowflake previously—what production workloads did you run on Snowflake?",
                 star_answer_skeleton=(
@@ -162,7 +178,7 @@ def _build_interview_prep(
                     "A: Add a concrete Snowflake project/task via Evidence Intake before claiming it.\n"
                     "R: Prevents interview mismatch."
                 ),
-                risk_note="High risk if asked in technical screen without a verified production Snowflake story.",
+                risk_note="Interview risk, needs a backing story: excluded until confirmed via Evidence Intake.",
             )
         )
     return items
@@ -174,11 +190,10 @@ def build_match_report(
     draft: DraftResumeContent,
     store: FactBankStore,
 ) -> MatchReport:
-    """Stage G: Compute deterministic coverage, keyword hits, first-screen visibility, and prep."""
+    """Stage G: Compute deterministic coverage, keyword audit (present/bridged/honest gap), and prep."""
     sec_texts = draft_to_section_texts(draft, store)
     full_resume_text = "\n".join(sec_texts.values())
 
-    # First screen = Header + Summary + Skills + first 8 bullets of Experience/Achievements
     top_exp_bullets: List[str] = []
     for role in draft.roles:
         for sp in role.subprojects:
@@ -189,6 +204,7 @@ def build_match_report(
         [
             sec_texts.get("Header", ""),
             sec_texts.get("Summary", ""),
+            sec_texts.get("Key Achievements", ""),
             sec_texts.get("Skills", ""),
             *top_exp_bullets,
         ]
@@ -219,7 +235,6 @@ def build_match_report(
     must_cov = _coverage_ratio(must_items)
     nice_cov = _coverage_ratio(nice_items)
 
-    # First screen score = share of must-have items visible in Summary + Skills + top 8 bullets
     if must_items:
         top_w = sum(
             i.weight
@@ -231,7 +246,6 @@ def build_match_report(
     else:
         first_screen = 1.0
 
-    # Keyword hits per ATS phrase
     keyword_hits: List[KeywordHit] = []
     for phrase in jd.ats_phrases:
         pat = _phrase_pattern(phrase)
@@ -242,17 +256,22 @@ def build_match_report(
             if cnt > 0:
                 total_cnt += cnt
                 hit_sections.append(sec_name)
-        status = "missing" if total_cnt == 0 else ("single" if total_cnt == 1 else "strong")
+        if total_cnt == 0:
+            status = "honest gap"
+        elif _is_bridge_phrase(phrase, store):
+            status = "bridged"
+        else:
+            status = "present"
         keyword_hits.append(
             KeywordHit(phrase=phrase, count=total_cnt, sections=hit_sections, status=status)
         )
 
     low_hit_top = [kh.phrase for kh in keyword_hits[:10] if kh.count <= 1][:5]
 
-    # Gap list (uncovered requirements + specific unevidenced skills inside mixed requirements)
     intake_lookup = {q.requirement_text: q for q in coverage.intake_questions}
     gap_list: List[GapActionItem] = []
     logged_gaps = set()
+
     for item in coverage.items:
         if item.strength == "none":
             logged_gaps.add(item.requirement_text.lower())
@@ -269,15 +288,19 @@ def build_match_report(
                     GapActionItem(
                         requirement_text=item.requirement_text,
                         action_type="interview_prep",
-                        guidance="Not evidenced in fact bank; excluded from resume—prepare conceptual explanation for interviews.",
+                        guidance="Not evidenced in fact bank; excluded from resume—prepare conceptual explanation.",
                     )
                 )
         for ms in item.missing_skills:
             if ms.lower() not in logged_gaps:
                 logged_gaps.add(ms.lower())
-                action = "evidence_intake" if ms in ("Spark Structured Streaming", "REST APIs") else "interview_prep"
+                action = (
+                    "evidence_intake"
+                    if ms in ("Spark Structured Streaming", "REST APIs", "Production Support", "Operational Resiliency", "Encryption / Masking / RBAC", "On-call / Incident SLAs")
+                    else "interview_prep"
+                )
                 guidance = (
-                    "Excluded from main Optum experience unless confirmed via Evidence Intake."
+                    "Excluded from resume unless confirmed via Evidence Intake."
                     if action == "evidence_intake"
                     else f"Not evidenced in candidate fact bank; excluded from resume—prepare conceptual understanding of {ms}."
                 )
@@ -288,6 +311,18 @@ def build_match_report(
                         guidance=guidance,
                     )
                 )
+
+    # Q3: Flag $5M headline-only metric as interview risk if unbacked in Experience
+    exp_plain = sec_texts.get("Experience", "")
+    ach_plain = sec_texts.get("Key Achievements", "")
+    if "$5M" in ach_plain and "$5M" not in exp_plain:
+        gap_list.append(
+            GapActionItem(
+                requirement_text="$5M Cost Savings (headline-only metric)",
+                action_type="interview_prep",
+                guidance="Interview risk, needs a backing story: add an Experience fact via Evidence Intake detailing which workloads were tuned and how $5M was measured.",
+            )
+        )
 
     years_note = _build_years_gap_note(jd, store)
     if years_note:
@@ -300,7 +335,6 @@ def build_match_report(
             ),
         )
 
-    # Skill -> fact IDs map
     evidenced_map = store.evidenced_skills_with_facts()
     skill_evidence_map = {
         sk: evidenced_map.get(sk, [])
@@ -342,23 +376,23 @@ def build_application_assist_deterministic(
     years_disp = store.static_profile.get("experience_years_display", "4.5 years")
     cover_note = match_report.years_gap_note or (
         f"With {years_disp} of production data engineering experience at Optum (UnitedHealth Group), "
-        f"I build and support Azure Databricks, PySpark, ADF, ADLS, and Delta Lake medallion pipelines at enterprise scale. "
-        f"Recently promoted to Senior Data Engineering Analyst (Jan 2026), I have delivered 70% faster 340B processing, "
+        f"I build Azure Databricks, PySpark, ADF, ADLS, and Delta Lake medallion pipelines at enterprise scale. "
+        f"Promoted to Senior Data Engineering Analyst (Jan 2026), I have delivered 70% faster 340B processing, "
         f"$5M in workload cost savings, and SQL tuning on 100M+ record datasets in close partnership with governance and business teams."
     )
 
     recruiter_msg = (
         f"Hi — I'm Viswatej Bhamidipati, a Senior Data Engineering Analyst at Optum (UnitedHealth Group) with {years_disp} "
-        f"building production Azure Databricks, PySpark, SQL, ADF, and ADLS lakehouse pipelines. "
+        f"building Azure Databricks, PySpark, SQL, ADF, and ADLS lakehouse pipelines. "
         f"I noticed {jd.company}'s {jd.role_title} opening aligns closely with my hands-on work in Bronze-Silver-Gold Delta Lake "
-        f"medallion engineering, Unity Catalog metadata governance, data quality controls, and Legacy Teradata/Oracle migrations "
+        f"medallion engineering, Unity Catalog metadata governance, data quality controls, and legacy Teradata/Oracle migrations "
         f"(70% faster 340B processing, $5M cost savings, 100M+ record SQL optimization). "
         f"I'd welcome the chance to discuss how I can contribute to your production data engineering team."
     )
 
     talking_points = [
-        f"Role alignment for {jd.company} ({jd.role_title}): Production-grade Azure Databricks, PySpark, ADF, and ADLS pipeline delivery.",
-        f"Domain & governance rigor ({jd.domain}): Unity Catalog governance, offshore data-access compliance mapping, and embedded Silver/Gold data quality checks.",
+        f"Role alignment for {jd.company} ({jd.role_title}): Production Azure Databricks, PySpark, ADF, and ADLS pipeline delivery.",
+        f"Domain & governance rigor ({jd.domain}): Unity Catalog metadata management, offshore data-access compliance mapping, and embedded Silver/Gold data quality controls.",
         "Measurable engineering impact: 70% faster 340B processing by migrating legacy containers to Databricks Workflows, plus $5M enterprise cost savings.",
         "Legacy modernization track record: Led Teradata-to-Databricks UDW migration and on-prem Oracle ADF ingestion with cross-platform validation.",
         "Cross-functional execution: Coordinated Global Report production deployments across onshore technology, QA, governance, and business partners.",
@@ -367,12 +401,12 @@ def build_application_assist_deterministic(
     screening_qas = [
         ScreeningQA(
             question="Tell me about your hands-on Databricks and PySpark experience.",
-            answer="Built Bronze-Silver-Gold medallion pipelines on Delta Lake using PySpark and Spark SQL, replacing legacy Python containers with Databricks Workflows for 70% faster 340B processing.",
+            answer="Built Bronze-Silver-Gold medallion architecture pipelines on Delta Lake using PySpark and Spark SQL, replacing legacy Python containers with Databricks Workflows for 70% faster 340B processing.",
             source_fact_ids=["F-340B-002", "F-340B-004"],
         ),
         ScreeningQA(
             question="How do you orchestrate and ingest data in Azure?",
-            answer="Built trigger-based Azure Data Factory (ADF) pipelines ingesting on-prem Oracle into ADLS and multi-cloud sync pipelines into ADLS Gen2, paired with Databricks Workflows.",
+            answer="Built trigger-based Azure Data Factory (ADF) pipeline orchestration ingesting on-prem Oracle into ADLS and multi-cloud sync pipelines into ADLS Gen2, paired with Databricks Workflows.",
             source_fact_ids=["F-340B-001", "F-340B-002", "F-GENIE-001"],
         ),
         ScreeningQA(
@@ -382,12 +416,12 @@ def build_application_assist_deterministic(
         ),
         ScreeningQA(
             question="How do you ensure data quality and validation?",
-            answer="Embedded automated data quality validation inside Silver/Gold transformations and validated consistency, completeness, and integrity during the Teradata-to-Databricks UDW migration.",
+            answer="Embedded automated data quality controls inside Silver/Gold transformations and validated consistency, completeness, and integrity during the Teradata-to-Databricks UDW migration.",
             source_fact_ids=["F-340B-006", "F-POCOS-007"],
         ),
         ScreeningQA(
             question="How do you approach monitoring and troubleshooting?",
-            answer="Designed modular, observable pipelines to speed up debugging and reduce manual effort, and resolved user migration blockers on Databricks.",
+            answer="Designed a modular, observable pipeline enabling clear pipeline monitoring and faster troubleshooting, while resolving user migration blockers during Databricks rollout.",
             source_fact_ids=["F-340B-003", "F-POCOS-008"],
         ),
         ScreeningQA(
@@ -397,7 +431,7 @@ def build_application_assist_deterministic(
         ),
         ScreeningQA(
             question="How have you tuned performance on large datasets?",
-            answer="Applied table partitioning in Delta transformations, SQL optimization on 100M+ record healthcare datasets, and Spark workload tuning driving $5M in cost savings.",
+            answer="Executed performance tuning via table partitioning in transformations, SQL optimization on 100M+ record healthcare datasets, and workload tuning driving $5M in cost savings.",
             source_fact_ids=["F-340B-006", "F-POCOS-006", "F-CAREER-001"],
         ),
         ScreeningQA(
@@ -435,7 +469,7 @@ def generate_application_assist(
     base_url: Optional[str] = None,
     use_responses_api: Optional[bool] = None,
     client: Optional[OpenAI] = None,
-) -> Tuple[ApplicationAssistOutputs, Optional[LLMStageLog]]:
+) -> tuple[ApplicationAssistOutputs, Optional[LLMStageLog]]:
     """Generate tailored outreach, cover note, talking points, and 10 screening Q&As."""
     if not api_key and client is None:
         return build_application_assist_deterministic(jd, match_report, store), None
@@ -485,13 +519,13 @@ def export_report_markdown(jd: JDProfile, coverage: CoverageMap, match_report: M
         f"- **Nice-to-Have Coverage:** {match_report.nice_to_have_coverage * 100:.1f}%",
         f"- **First-Screen Visibility Score:** {match_report.first_screen_score * 100:.1f}%",
         "",
-        "## Requirement Coverage Matrix",
-        "| Requirement | Weight | Strength | Fact IDs |",
+        "## Keyword Audit",
+        "| Phrase | Count | Sections | Status |",
         "|---|---:|---|---|",
     ]
-    for item in coverage.items:
-        fids = ", ".join(item.fact_ids) if item.fact_ids else "—"
-        lines.append(f"| {item.requirement_text} | {item.weight} | {item.strength} | {fids} |")
+    for kh in match_report.keyword_hits:
+        secs = ", ".join(kh.sections) if kh.sections else "—"
+        lines.append(f"| {kh.phrase} | {kh.count} | {secs} | {kh.status} |")
 
     lines.extend(["", "## Honest Gaps & Actions"])
     for g in match_report.gap_list:

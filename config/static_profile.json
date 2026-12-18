@@ -16,8 +16,8 @@
     "location": "Hyderabad, India",
     "email": "viswatejbhamidipati@gmail.com",
     "phone": "+91-6303003356",
-    "linkedin_url": "",
-    "github_url": ""
+    "linkedin_url": "https://www.linkedin.com/in/viswatejbhamidipatiprofile",
+    "github_url": "https://github.com/Viswatej19"
   },
   "document_layout": {
     "font_family": "Calibri",
@@ -30,9 +30,9 @@
   },
   "default_section_order": [
     "summary",
+    "achievements",
     "skills",
     "experience",
-    "achievements",
     "projects",
     "education",
     "certifications"

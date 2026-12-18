@@ -6,16 +6,16 @@
       "role_id": "optum_senior_de",
       "project_id": "340b_automation",
       "raw": "Built trigger-based Azure Data Factory pipelines ingesting 340B data from on-prem Oracle into ADLS for the TPS and MVP programs.",
-      "skills": ["Azure Data Factory", "Oracle", "ADLS Gen2"],
+      "skills": ["Azure Data Factory", "Oracle", "ADLS Gen2", "ETL/ELT Pipelines"],
       "capabilities": ["data-ingestion", "pipeline-orchestration", "legacy-platforms", "etl-elt"],
       "metrics": [],
       "domains": ["healthcare"],
       "seniority_signal": "execution",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Built trigger-based Azure Data Factory (ADF) pipelines ingesting on-prem Oracle 340B data into ADLS.",
-        "medium": "Built trigger-based Azure Data Factory (ADF) pipelines ingesting 340B healthcare data from on-prem Oracle into ADLS for TPS and MVP programs.",
-        "long": "Built trigger-based Azure Data Factory (ADF) orchestration pipelines ingesting structured 340B data from legacy on-prem Oracle sources into ADLS across the TPS and MVP programs."
+        "short": "Built trigger-based Azure Data Factory (ADF) pipeline orchestration ingesting on-prem Oracle data into ADLS.",
+        "medium": "Built trigger-based Azure Data Factory (ADF) orchestration pipelines for 340B data ingestion from on-prem Oracle into ADLS for TPS and MVP programs.",
+        "long": "Built trigger-based Azure Data Factory (ADF) pipeline orchestration ingesting structured 340B data from legacy on-prem Oracle sources into ADLS across TPS and MVP programs."
       }
     },
     {
@@ -41,15 +41,15 @@
       "project_id": "340b_automation",
       "raw": "Designed a modular, observable pipeline that made debugging far easier, cutting debugging time and manual effort.",
       "skills": ["Monitoring & Observability"],
-      "capabilities": ["monitoring-observability", "troubleshooting", "operational-resiliency", "production-support"],
+      "capabilities": ["monitoring-observability", "troubleshooting"],
       "metrics": [],
       "domains": ["healthcare"],
       "seniority_signal": "ownership",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Designed modular, observable pipelines improving monitoring, troubleshooting, and operational reliability.",
-        "medium": "Designed a modular, observable pipeline architecture improving monitoring, troubleshooting, and operational reliability while cutting manual effort.",
-        "long": "Engineered a modular, observable pipeline design to strengthen monitoring, streamline troubleshooting, and enhance operational reliability while reducing manual intervention."
+        "short": "Designed a modular, observable pipeline improving monitoring and troubleshooting while cutting manual effort.",
+        "medium": "Designed a modular, observable pipeline architecture for pipeline monitoring and troubleshooting, cutting debugging time and manual effort.",
+        "long": "Designed a modular, observable pipeline enabling clear pipeline monitoring and faster troubleshooting, reducing debugging time and manual effort."
       }
     },
     {
@@ -64,9 +64,9 @@
       "seniority_signal": "ownership",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Implemented Bronze-Silver-Gold medallion lakehouse pipelines on Delta Lake using PySpark and Spark SQL.",
-        "medium": "Implemented medallion lakehouse architecture (Bronze-Silver-Gold) on Delta Lake with PySpark and Spark SQL for cleansing and business-rule validation.",
-        "long": "Built multi-layer medallion data lakehouse pipelines (Bronze, Silver, Gold) on Delta Lake using PySpark and Spark SQL for cleansing, transformation, and business-rule enforcement."
+        "short": "Implemented medallion architecture (Bronze-Silver-Gold) on Delta Lake lakehouse with PySpark and Spark SQL.",
+        "medium": "Implemented medallion architecture (Bronze-Silver-Gold) on a Delta Lake lakehouse using PySpark and Spark SQL for cleansing and business-rule enforcement.",
+        "long": "Implemented multi-layer medallion architecture (Bronze, Silver, Gold) on a Delta Lake lakehouse using PySpark and Spark SQL for ETL/ELT cleansing, transformation, and business-rule enforcement."
       }
     },
     {
@@ -92,15 +92,15 @@
       "project_id": "340b_automation",
       "raw": "Optimized performance with partitioning and embedded data quality validation in Silver/Gold transformations.",
       "skills": ["Partitioning", "Data Quality", "Performance & Query Optimization"],
-      "capabilities": ["performance-tuning", "data-quality", "operational-resiliency"],
+      "capabilities": ["performance-tuning", "data-quality"],
       "metrics": [],
       "domains": ["healthcare"],
       "seniority_signal": "execution",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Tuned performance via partitioning and embedded automated data quality validation in Silver/Gold layers.",
-        "medium": "Optimized pipeline performance via partitioning and embedded automated data quality controls across Silver and Gold transformations.",
-        "long": "Executed performance tuning through table partitioning and embedded automated data quality validation controls across Silver and Gold transformation layers."
+        "short": "Executed performance tuning via partitioning and embedded data quality controls in Silver/Gold layers.",
+        "medium": "Executed performance tuning with partitioning and embedded automated data quality controls across Silver and Gold transformations.",
+        "long": "Delivered performance tuning through table partitioning and embedded automated data quality controls across Silver and Gold transformation layers."
       }
     },
     {
@@ -125,7 +125,7 @@
       "role_id": "optum_senior_de",
       "project_id": "340b_genie_agent",
       "raw": "Engineered pipelines moving multi-cloud source data via Azure cloud sync into ADLS Gen2 and Delta Lake medallion layers, with portal-specific PySpark transformations and validations.",
-      "skills": ["ADLS Gen2", "Delta Lake", "Medallion Architecture", "PySpark", "Data Validation"],
+      "skills": ["ADLS Gen2", "Delta Lake", "Medallion Architecture", "PySpark", "Data Validation", "ETL/ELT Pipelines"],
       "capabilities": ["data-ingestion", "etl-elt", "data-quality", "lakehouse"],
       "metrics": [],
       "domains": ["healthcare"],
@@ -166,9 +166,9 @@
       "seniority_signal": "ownership",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Delivered production self-service analytics serving 150+ daily active users.",
-        "medium": "Replaced legacy analytics dashboards with production self-service analytics serving 150+ daily active users.",
-        "long": "Replaced manual dashboard reporting with a production natural-language self-service solution serving 150+ daily active users."
+        "short": "Replaced analytics dashboard with a production self-service data product serving 150+ daily active users.",
+        "medium": "Replaced the legacy analytics dashboard with a production self-service data product serving 150+ daily active users.",
+        "long": "Replaced manual dashboard reporting with a production natural-language self-service data product serving 150+ daily active users."
       }
     },
     {
@@ -210,16 +210,16 @@
       "role_id": "optum_de_analyst",
       "project_id": "pocos_reporting_migration",
       "raw": "Led the POCOS enterprise reporting platform end to end, delivering all enhancements and production releases with onshore teams.",
-      "skills": ["Onshore-Offshore Collaboration", "Production Support"],
-      "capabilities": ["production-grade", "production-support", "collaboration", "ownership"],
+      "skills": ["Onshore-Offshore Collaboration"],
+      "capabilities": ["production-grade", "collaboration", "ownership"],
       "metrics": [],
       "domains": ["healthcare"],
       "seniority_signal": "ownership",
       "proof_level": "verified_by_document",
       "variants": {
         "short": "Led end-to-end production releases and enhancements for the POCOS enterprise platform with onshore teams.",
-        "medium": "Owned end-to-end delivery and production support enhancements for the POCOS enterprise reporting platform alongside onshore teams.",
-        "long": "Led the POCOS enterprise reporting platform end to end, managing production releases, operational enhancements, and release coordination with onshore technology partners."
+        "medium": "Led the POCOS enterprise reporting platform end to end, delivering enhancements and production releases alongside onshore teams.",
+        "long": "Led the POCOS enterprise reporting platform end to end, delivering production releases, platform enhancements, and release coordination with onshore technology partners."
       }
     },
     {
@@ -329,16 +329,16 @@
       "role_id": "optum_de_analyst",
       "project_id": "pocos_reporting_migration",
       "raw": "Accelerated Databricks adoption by managing access provisioning and resolving migration blockers for end users.",
-      "skills": ["Azure Databricks", "Secure Data Handling", "Monitoring & Observability"],
-      "capabilities": ["secure-data-handling", "data-governance", "troubleshooting", "production-support"],
+      "skills": ["Azure Databricks", "Secure Data Handling"],
+      "capabilities": ["secure-data-handling", "data-governance"],
       "metrics": [],
       "domains": ["healthcare"],
       "seniority_signal": "ownership",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Managed Databricks access provisioning and resolved user migration blockers.",
-        "medium": "Supported enterprise Databricks adoption by managing controlled access provisioning and troubleshooting migration blockers for end users.",
-        "long": "Accelerated Databricks platform adoption by administering secure data access provisioning and troubleshooting production migration blockers with end users."
+        "short": "Accelerated Databricks adoption by managing access provisioning and resolving migration blockers for end users.",
+        "medium": "Accelerated enterprise Databricks adoption by managing secure data access provisioning and resolving migration blockers for end users.",
+        "long": "Accelerated Databricks platform adoption by managing controlled data access provisioning and resolving user migration blockers."
       }
     },
     {
@@ -353,9 +353,9 @@
       "seniority_signal": "leadership",
       "proof_level": "verified_by_document",
       "variants": {
-        "short": "Aligned offshore data access compliance workflows with governance and onshore leadership.",
-        "medium": "Mapped offshore secure data access compliance processes in partnership with data governance and onshore leadership.",
-        "long": "Partnered with data governance and onshore leadership to map and standardize the offshore data-access compliance process, ensuring secure data handling and cross-team alignment."
+        "short": "Mapped offshore data-access compliance for secure data handling with governance and onshore leadership.",
+        "medium": "Mapped the offshore data-access compliance process for secure data handling with data governance and onshore leadership.",
+        "long": "Mapped the offshore data-access compliance process with data governance and onshore leadership, driving secure data handling and cross-team alignment."
       }
     },
     {

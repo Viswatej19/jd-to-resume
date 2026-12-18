@@ -80,7 +80,7 @@
     },
     {
       "canonical": "ETL/ELT Pipelines",
-      "aliases": ["ETL", "ELT", "ETL/ELT", "ETL/ELT Pipelines", "Data Pipelines", "Data Ingestion", "Pipeline Orchestration"],
+      "aliases": ["ETL", "ELT", "ETL/ELT", "ETL/ELT Pipelines", "Data Pipelines", "Data Ingestion", "Ingestion", "Ingesting", "Pipelines", "Pipeline Orchestration", "Orchestration"],
       "category": "Data Engineering & Lakehouse",
       "status": "evidenced",
       "is_ai": false
@@ -143,7 +143,7 @@
     },
     {
       "canonical": "Data Governance",
-      "aliases": ["Data Governance", "Offshore Data Access Compliance", "Access Governance", "Secure Data Handling"],
+      "aliases": ["Data Governance", "Offshore Data Access Compliance", "Access Governance"],
       "category": "Governance & Security",
       "status": "evidenced",
       "is_ai": false
@@ -307,26 +307,39 @@
     },
     {
       "canonical": "Monitoring & Observability",
-      "aliases": ["Monitoring", "Observability", "Observable Pipeline", "Troubleshooting", "Pipeline Monitoring", "Debugging", "Resolving Migration Blockers"],
+      "aliases": ["Monitoring", "Observability", "Observable Pipeline", "Troubleshooting", "Pipeline Monitoring", "Debugging"],
       "category": "Operations & Reliability",
       "status": "bridge_only",
-      "bridge_rule": "Bridge truthfully from modular observable pipeline design cutting debugging/troubleshooting effort (F-340B-003, F-POCOS-008).",
+      "bridge_rule": "Bridge truthfully from modular observable pipeline design cutting debugging time (F-340B-003).",
       "is_ai": false
     },
     {
       "canonical": "Production Support",
-      "aliases": ["Production Support", "Operational Resiliency", "Operational Reliability", "Production Releases"],
+      "aliases": ["Production Support"],
       "category": "Operations & Reliability",
-      "status": "bridge_only",
-      "bridge_rule": "Bridge truthfully from production releases, Global Report deploy, and production 340B workflows (F-POCOS-001, F-POCOS-005, F-340B-003) without claiming unverified 24x7 on-call or incident SLAs.",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Operational Resiliency",
+      "aliases": ["Operational Resiliency", "Operational Reliability"],
+      "category": "Operations & Reliability",
+      "status": "unevidenced",
+      "is_ai": false
+    },
+    {
+      "canonical": "Privacy & Regulatory",
+      "aliases": ["Privacy", "Data Privacy", "Regulatory Compliance"],
+      "category": "Governance & Security",
+      "status": "unevidenced",
       "is_ai": false
     },
     {
       "canonical": "Secure Data Handling",
-      "aliases": ["Secure Data Handling", "Access Provisioning", "Data Access Compliance", "Denial Data Access"],
+      "aliases": ["Secure Data Handling", "Access Provisioning", "Data Access Compliance", "Data-Access Compliance", "Denial Data Access"],
       "category": "Governance & Security",
       "status": "bridge_only",
-      "bridge_rule": "Bridge truthfully from Unity Catalog governance, access provisioning, and offshore data-access compliance mapping (F-GENIE-002, F-POCOS-008, F-POCOS-009).",
+      "bridge_rule": "Bridge truthfully from access provisioning and offshore data-access compliance mapping (F-POCOS-003, F-POCOS-008, F-POCOS-009).",
       "is_ai": false
     },
     {

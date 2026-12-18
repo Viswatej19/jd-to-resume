@@ -89,47 +89,64 @@ def get_active_store() -> FactBankStore:
     return store
 
 
-def render_profile_links_editor(store: FactBankStore, missing: list[str]) -> None:
-    """Block generation and prompt the candidate when LinkedIn/GitHub profile handles are missing."""
+def render_profile_links_editor(store: FactBankStore, missing: list[str]) -> bool:
+    """Confirm and validate LinkedIn/GitHub URLs; refuse generation if invalid or unconfirmed."""
+    li_cur = store.static_profile["contact"].get("linkedin_url", "")
+    gh_cur = store.static_profile["contact"].get("github_url", "")
+
+    if "links_confirmed" not in st.session_state:
+        st.session_state["links_confirmed"] = not bool(missing)
+
     if missing:
         st.warning(
-            "🔗 **Action Required (P0-3):** Your master profile is missing full LinkedIn/GitHub profile URLs "
-            f"({', '.join(missing)}). Enter your real URLs below—the app never invents profile handles."
+            "🔗 **Action Required (Q7):** Your master profile has missing or invalid LinkedIn/GitHub URLs "
+            f"({', '.join(missing)}). Enter valid full URLs below before generating."
         )
-    with st.expander("Profile Contact Links (Hyperlinked in DOCX/PDF)", expanded=bool(missing)):
+
+    with st.expander("Profile Contact Links (Clickable Hyperlinks)", expanded=bool(missing)):
         with st.form("profile_links_form"):
-            li_cur = store.static_profile["contact"].get("linkedin_url", "")
-            gh_cur = store.static_profile["contact"].get("github_url", "")
             li_in = st.text_input(
                 "LinkedIn Profile URL",
                 value=li_cur,
-                placeholder="https://www.linkedin.com/in/your-handle",
+                placeholder="https://www.linkedin.com/in/viswatejbhamidipatiprofile",
             )
             gh_in = st.text_input(
                 "GitHub Profile URL",
                 value=gh_cur,
-                placeholder="https://github.com/your-handle",
+                placeholder="https://github.com/Viswatej19",
             )
-            save_clicked = st.form_submit_button("Save Profile Links", width="stretch")
+            confirmed_chk = st.checkbox(
+                "Confirm these profile URLs are accurate and clickable",
+                value=bool(st.session_state.get("links_confirmed", True)),
+            )
+            save_clicked = st.form_submit_button("Confirm & Save Profile Links", width="stretch")
             if save_clicked:
                 li_clean = li_in.strip()
                 gh_clean = gh_in.strip()
                 if not re.match(r"^https?://(?:www\.)?linkedin\.com/in/[A-Za-z0-9_-]+/?$", li_clean):
-                    st.error("Enter a valid LinkedIn profile URL: https://www.linkedin.com/in/<handle>")
+                    st.error("Invalid LinkedIn URL. Must match https://www.linkedin.com/in/<handle>")
+                    st.session_state["links_confirmed"] = False
                 elif not re.match(r"^https?://(?:www\.)?github\.com/[A-Za-z0-9_.-]+/?$", gh_clean):
-                    st.error("Enter a valid GitHub profile URL: https://github.com/<handle>")
+                    st.error("Invalid GitHub URL. Must match https://github.com/<handle>")
+                    st.session_state["links_confirmed"] = False
+                elif not confirmed_chk:
+                    st.error("Check the confirmation box to proceed.")
+                    st.session_state["links_confirmed"] = False
                 else:
                     st.session_state["override_linkedin_url"] = li_clean
                     st.session_state["override_github_url"] = gh_clean
+                    st.session_state["links_confirmed"] = True
                     try:
                         disk_store = FactBankStore.load()
                         disk_store.static_profile["contact"]["linkedin_url"] = li_clean
                         disk_store.static_profile["contact"]["github_url"] = gh_clean
                         disk_store.save_static_profile()
                     except Exception:
-                        pass  # Session override still works on read-only cloud containers
-                    st.success("Profile links verified and saved!")
+                        pass
+                    st.success("Profile links confirmed and saved!")
                     st.rerun()
+
+    return (not missing) and bool(st.session_state.get("links_confirmed", False))
 
 
 def render_header(store: FactBankStore) -> None:
@@ -241,8 +258,10 @@ def render_output_panel(result: TailoringRunResult, store: FactBankStore) -> Non
     # Verification badge row
     if pdf_res.pdf_bytes:
         badge_ok = pdf_res.page_count <= 2 and pdf_res.ats_text_selectable and result.verification_report.passed
+        fill_info = f" | Page 2 Fill: {pdf_res.page2_fill_pct:.0f}%" if pdf_res.page2_fill_pct is not None else ""
+        links_info = f" | Links: {len(pdf_res.link_urls)}" if pdf_res.link_urls else ""
         msg = (
-            f"Verified: {pdf_res.page_count} Pages | ATS Selectable | "
+            f"Verified: {pdf_res.page_count} Pages{fill_info}{links_info} | ATS Selectable | "
             f"Font >= {pdf_res.min_font_pt}pt | Margins >= {pdf_res.min_margin_inches}in | "
             f"Verifier: {'PASSED' if result.verification_report.passed else 'ISSUES'}"
         )
@@ -308,13 +327,13 @@ def render_output_panel(result: TailoringRunResult, store: FactBankStore) -> Non
                 + ", ".join(f"`{p}`" for p in report.low_hit_top_phrases)
             )
 
-        st.markdown("#### Keyword Hits")
+        st.markdown("#### Keyword Audit")
         hit_rows = [
             {
-                "ATS Phrase": kh.phrase,
+                "Phrase": kh.phrase,
                 "Count": kh.count,
-                "Status": kh.status,
                 "Sections": ", ".join(kh.sections) if kh.sections else "—",
+                "Status": kh.status,
             }
             for kh in report.keyword_hits
         ]
@@ -409,11 +428,17 @@ def render_output_panel(result: TailoringRunResult, store: FactBankStore) -> Non
 
     with tab_verify:
         vr = result.verification_report
+        hard_v = [v for v in vr.violations if v.severity == "hard"]
+        warn_v = [v for v in vr.violations if v.severity == "warning"]
         if vr.passed:
             st.success("Deterministic Verifier PASSED: 0 number, ontology, years, cert, or style violations.")
         else:
-            st.error(f"Verifier caught {len(vr.violations)} violation(s):")
-            for v in vr.violations:
+            st.error(f"Verifier caught {len(hard_v)} hard violation(s):")
+            for v in hard_v:
+                st.markdown(f"- `[{v.rule}]` **{v.location}**: {v.message}")
+        if warn_v:
+            st.warning(f"{len(warn_v)} wording-hygiene warning(s) for review:")
+            for v in warn_v:
                 st.markdown(f"- `[{v.rule}]` **{v.location}**: {v.message}")
         if vr.repaired_locations:
             st.info(f"Auto-repaired in Stage E: {', '.join(vr.repaired_locations)}")
@@ -461,7 +486,7 @@ def main() -> None:
 
     with left_col:
         st.subheader("Target Job Description")
-        render_profile_links_editor(store, missing_links)
+        links_confirmed_ok = render_profile_links_editor(store, missing_links)
 
         c1, c2, c3 = st.columns([1.1, 1.1, 0.8])
         with c1:
@@ -482,7 +507,7 @@ def main() -> None:
         tailor_clicked = st.button(
             "✨ Tailor Resume",
             type="primary",
-            disabled=not links_ok,
+            disabled=not links_confirmed_ok,
             width="stretch",
         )
 

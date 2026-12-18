@@ -97,6 +97,30 @@ def test_cert_tampering_blocked():
     assert any(v.rule == "immutable_guard" and "Ongoing" in v.message for v in violations)
 
 
+def test_verb_meaning_shift_emits_warning_not_hard_failure():
+    store, draft = _make_clean_cibc_draft()
+    # F-POCOS-001 raw uses "Led", shifting to "Owned" triggers warning (not hard failure)
+    draft.roles[1].subprojects[0].bullets[0] = WrittenSentence(
+        text="Owned the POCOS enterprise reporting platform end to end, delivering enhancements and production releases with onshore teams.",
+        source_fact_ids=["F-POCOS-001"],
+    )
+    report = verify_draft_resume(draft, store)
+    assert report.passed, f"Expected warning only, got: {report.violations}"
+    assert any(v.rule == "verb_meaning_shift" and v.severity == "warning" for v in report.violations)
+
+
+def test_unconfirmed_production_support_and_resiliency_blocked():
+    store, draft = _make_clean_cibc_draft()
+    draft.roles[0].subprojects[0].bullets[0] = WrittenSentence(
+        text="Provided production support and operational resiliency for ADF Oracle ingestion pipelines.",
+        source_fact_ids=["F-340B-001"],
+    )
+    report = verify_draft_resume(draft, store)
+    assert not report.passed
+    msgs = " ".join(v.message for v in report.violations)
+    assert "Production Support" in msgs or "Operational Resiliency" in msgs
+
+
 def test_style_lints_and_metric_cap_blocked():
     store, draft = _make_clean_cibc_draft()
     # Repeat 70% three times across sections

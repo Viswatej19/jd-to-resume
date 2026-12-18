@@ -1,12 +1,13 @@
-"""Stage C: Line-budgeted fact Selector / Planner with JD-relevance ordering and compression."""
+"""Stage C: Line-budgeted Selector / Planner with Q1-Q5 placement, subproject routing, and 6x>=3 skills."""
 from __future__ import annotations
 
+import json
 import math
 from typing import Dict, List, Optional, Tuple
 
 from openai import OpenAI
 
-from src.fact_bank import FactBankStore, FactEntry
+from src.fact_bank import FactBankStore
 from src.llm_client import call_structured_openai
 from src.schemas import (
     CoverageMap,
@@ -20,9 +21,13 @@ from src.schemas import (
     ResumePlan,
 )
 
-# Line budget target for 2 pages at >= 10pt Calibri with >= 0.5in margins (Letter ~52 lines/page)
-DEFAULT_LINE_BUDGET = 102
+# Two-page budget at >=10pt Calibri with >=0.55in margins (~50-52 lines/page = ~100-104 lines)
+DEFAULT_LINE_BUDGET = 104
+TARGET_MIN_LINES_TWO_PAGE = 90
 MAX_CHARS_PER_LINE_10PT = 92
+
+GENIE_NON_AI_TITLE = "340B CE Portal: Curated Data Product on Unity Catalog"
+GENIE_AI_TITLE = "340B CE Portal - Genie Agent (Agentic AI)"
 
 
 def estimate_text_lines(text: str, chars_per_line: int = MAX_CHARS_PER_LINE_10PT) -> int:
@@ -32,28 +37,27 @@ def estimate_text_lines(text: str, chars_per_line: int = MAX_CHARS_PER_LINE_10PT
 
 def estimate_plan_lines(plan: ResumePlan, store: FactBankStore) -> int:
     """Estimate total rendered lines across all sections of a ResumePlan."""
-    lines = 5  # Header (name + headline + contact + spacer)
+    lines = 5  # Header
     if "summary" in plan.section_order:
-        lines += 6  # Heading + 4 summary lines + spacing
-    if "skills" in plan.section_order:
-        lines += 2 + sum(
-            estimate_text_lines(f"{g.category_label}: {', '.join(g.skills)}", 94)
-            for g in plan.skill_groups
-        )
+        lines += 6
     if "achievements" in plan.section_order and plan.achievement_facts:
         lines += 2
         for pb in plan.achievement_facts:
             fact = store.facts_by_id.get(pb.fact_id)
             if fact:
-                txt = getattr(fact.variants, pb.variant)
-                lines += estimate_text_lines(txt)
+                lines += estimate_text_lines(getattr(fact.variants, pb.variant))
+    if "skills" in plan.section_order:
+        lines += 2 + sum(
+            estimate_text_lines(f"{g.category_label}: {', '.join(g.skills)}", 94)
+            for g in plan.skill_groups
+        )
     if "experience" in plan.section_order:
-        lines += 2  # PROFESSIONAL EXPERIENCE header
+        lines += 2
         for role in plan.roles:
-            lines += 3  # Role title/dates + company
+            lines += 3
             for sp in role.subprojects:
                 if sp.bullets:
-                    lines += 2  # Subproject heading + spacing
+                    lines += 2
                     for pb in sp.bullets:
                         fact = store.facts_by_id.get(pb.fact_id)
                         if fact:
@@ -73,7 +77,8 @@ def estimate_plan_lines(plan: ResumePlan, store: FactBankStore) -> int:
     if "education" in plan.section_order:
         lines += 3
     if "certifications" in plan.section_order:
-        lines += 2 + len(store.static_profile.get("certifications", []))
+        certs = plan.certifications_list or store.static_profile.get("certifications", [])
+        lines += 2 + len(certs)
     return lines
 
 
@@ -97,13 +102,14 @@ def score_facts_for_jd(
             scores[f.id] += 1.2
         if f.seniority_signal in ("ownership", "leadership"):
             scores[f.id] += 0.8
-        # De-prioritize pure AI/Genie items on non-AI Data Engineering JDs
         if not jd.is_ai_heavy:
             if "ai-genai" in f.capabilities or f.domains == ["ai"]:
                 scores[f.id] -= 4.5
-            # Keep governance/CI-CD/mentoring facts inside Genie subproject positive
-            if f.id in ("F-GENIE-002", "F-GENIE-004", "F-GENIE-005"):
-                scores[f.id] += 3.5
+            # Keep governance/CI-CD/mentoring/ingestion/production data product facts valuable for DE
+            if f.id in ("F-GENIE-001", "F-GENIE-002", "F-GENIE-004", "F-GENIE-005"):
+                scores[f.id] += 4.0
+            if f.id == "F-GENIE-003":
+                scores[f.id] += 3.0  # Production data product (150+ users)
 
     return scores
 
@@ -111,8 +117,8 @@ def score_facts_for_jd(
 def _build_skill_groups(
     jd: JDProfile, store: FactBankStore
 ) -> List[PlannedSkillGroup]:
-    """Select ONLY evidenced skills linked to at least one fact ID, ordered by JD relevance."""
-    evidenced = store.evidenced_skills_with_facts()
+    """Build 6 clean skill rows, each with >= 3 evidenced skills linked to verified facts."""
+    evidenced = set(store.evidenced_skills_with_facts().keys())
     jd_text_lower = " ".join([r.text for r in [*jd.must_have, *jd.nice_to_have]]).lower()
 
     def skill_priority(skill_name: str) -> Tuple[int, str]:
@@ -120,43 +126,77 @@ def _build_skill_groups(
         matched = any(c.lower() in jd_text_lower for c in [ont.canonical, *ont.aliases])
         return (0 if matched else 1, skill_name)
 
-    category_order = [
-        ("Languages & Compute", "Languages & Spark"),
-        ("Data Platforms & Cloud", "Cloud & Data Platforms"),
-        ("Data Engineering & Lakehouse", "Data Engineering & Lakehouse"),
-        ("Governance & Security", "Governance & Data Quality"),
-        ("CI/CD & DevOps", "CI/CD & DevOps"),
-        ("Collaboration & Leadership", "Collaboration & Leadership"),
-    ]
+    # Curated 6-group partition so every row contains >= 4 evidenced skills
     if jd.is_ai_heavy:
-        category_order.insert(4, ("AI / GenAI", "AI / GenAI"))
+        buckets: List[Tuple[str, List[str]]] = [
+            ("Languages & Compute", ["Python", "PySpark", "Spark SQL", "SQL"]),
+            ("Azure & Databricks", ["Azure Databricks", "Databricks Workflows", "Azure Data Factory", "ADLS Gen2"]),
+            ("AI / GenAI & Agents", ["Agentic AI", "Databricks Genie", "LLM Integration", "AI Agents", "Embeddings", "MCP", "Supabase", "REST APIs"]),
+            ("Lakehouse & Data Engineering", ["Delta Lake", "Medallion Architecture", "ETL/ELT Pipelines", "Dimensional Modelling", "Performance & Query Optimization"]),
+            ("Governance & Data Quality", ["Unity Catalog", "Data Governance", "Data Quality", "Data Validation"]),
+            ("DevOps & Collaboration", ["GitHub", "GitHub Actions", "Stakeholder Management", "Mentoring", "KT Sessions"]),
+        ]
+    else:
+        buckets = [
+            ("Languages & Compute", ["PySpark", "Spark SQL", "SQL", "Python"]),
+            ("Azure & Databricks", ["Azure Databricks", "Databricks Workflows", "Azure Data Factory", "ADLS Gen2"]),
+            (
+                "Lakehouse & Data Engineering",
+                [
+                    "Delta Lake",
+                    "Medallion Architecture",
+                    "ETL/ELT Pipelines",
+                    "Dimensional Modelling",
+                    "Slowly Changing Dimensions",
+                    "Partitioning",
+                    "Data Warehousing",
+                    "Performance & Query Optimization",
+                ],
+            ),
+            ("Governance & Data Quality", ["Unity Catalog", "Data Governance", "Data Quality", "Data Validation"]),
+            ("Migration & DevOps", ["Oracle", "Teradata", "Data Migration", "GitHub", "GitHub Actions"]),
+            (
+                "Collaboration & Leadership",
+                [
+                    "Stakeholder Management",
+                    "Cross-functional Coordination",
+                    "Onshore-Offshore Collaboration",
+                    "Mentoring",
+                    "KT Sessions",
+                ],
+            ),
+        ]
 
     groups: List[PlannedSkillGroup] = []
-    for ont_cat, display_label in category_order:
-        cat_skills = [
-            s
-            for s in evidenced
-            if store.ontology_by_canonical[s].category == ont_cat
-            and (jd.is_ai_heavy or not store.ontology_by_canonical[s].is_ai)
-        ]
-        # Avoid cluttering pure DE skills row with Docker (legacy containers replaced) unless requested
-        if not jd.is_ai_heavy and "docker" not in jd_text_lower:
-            cat_skills = [s for s in cat_skills if s != "Docker"]
-
-        if cat_skills:
-            cat_skills.sort(key=skill_priority)
-            groups.append(PlannedSkillGroup(category_label=display_label, skills=cat_skills))
-
+    for label, candidates in buckets:
+        valid = [s for s in candidates if s in evidenced]
+        if len(valid) >= 3:
+            valid.sort(key=skill_priority)
+            groups.append(PlannedSkillGroup(category_label=label, skills=valid))
     return groups
 
 
+def _build_ordered_certifications(jd: JDProfile, store: FactBankStore) -> List[str]:
+    """Q5: Order certifications by JD relevance; condense non-DE certs into one compact line for pure DE JDs."""
+    if jd.is_ai_heavy:
+        return [
+            "Microsoft Certified: Azure AI Engineer Associate (AI-102)",
+            "Agentic AI Certification — IIT Madras (Ongoing)",
+            "Microsoft Certified: Azure Data Engineer Associate (DP-203)",
+            "Microsoft Certified: Power BI Data Analyst (PL-300)",
+        ]
+    return [
+        "Microsoft Certified: Azure Data Engineer Associate (DP-203)",
+        "Also: Azure AI Engineer (AI-102), Power BI Data Analyst (PL-300), Agentic AI (IIT Madras, Ongoing)",
+    ]
+
+
 def _determine_section_order(jd: JDProfile, projects_mode: str) -> List[str]:
-    """Order sections for experienced candidates; elevate certifications when Azure certs mentioned."""
-    order = ["summary", "skills"]
+    """Q3: Place achievements near top (right after Summary); elevate certifications if Azure certs mentioned."""
+    order = ["summary", "achievements", "skills"]
     if jd.mentions_azure_cert:
         order.append("certifications")
     order.append("experience")
-    order.append("achievements")
     if projects_mode != "omitted":
         order.append("projects")
     order.append("education")
@@ -172,57 +212,69 @@ def _enforce_budget_and_rules(
     store: FactBankStore,
     max_lines: int = DEFAULT_LINE_BUDGET,
 ) -> ResumePlan:
-    """Enforce deterministic rules: valid fact IDs, Genie/Projects compression, and line budget."""
+    """Enforce deterministic rules: valid IDs, Q2 CI/CD routing, Q3 achievements, Q5 decomm cap, line budget."""
     valid_ids = set(store.facts_by_id.keys())
 
-    # 1. Strip any unknown fact IDs & deduplicate across sections
-    used_ids: set[str] = set()
+    # 1. Deduplicate fact IDs across experience bullets (note: 1 achievement may share a metric/fact up to cap 2)
+    seen_exp_ids: set[str] = set()
     for role in plan.roles:
         for sp in role.subprojects:
-            cleaned_bullets: List[PlannedBullet] = []
+            cleaned: List[PlannedBullet] = []
             for pb in sp.bullets:
-                if pb.fact_id in valid_ids and pb.fact_id not in used_ids:
-                    used_ids.add(pb.fact_id)
-                    cleaned_bullets.append(pb)
-            sp.bullets = cleaned_bullets
+                if pb.fact_id in valid_ids and pb.fact_id not in seen_exp_ids:
+                    seen_exp_ids.add(pb.fact_id)
+                    cleaned.append(pb)
+            sp.bullets = cleaned
 
-        # Reorder subprojects inside a role by average/total fact relevance score
         role.subprojects.sort(
             key=lambda s: sum(fact_scores.get(b.fact_id, 0.0) for b in s.bullets),
             reverse=True,
         )
 
-    # 2. Enforce Genie & Projects compression on non-AI Data Engineering JDs
+    # 2. Q2 & Q5 rules for non-AI Data Engineering JDs
     if not jd.is_ai_heavy:
         for role in plan.roles:
-            for sp in role.subprojects:
-                if sp.subproject_id == "340b_genie_agent" and len(sp.bullets) > 3:
-                    sp.bullets.sort(
-                        key=lambda b: fact_scores.get(b.fact_id, 0.0), reverse=True
-                    )
-                    sp.bullets = sp.bullets[:3]
+            sp_map = {sp.subproject_id: sp for sp in role.subprojects}
+            if "340b_automation" in sp_map and "340b_genie_agent" in sp_map:
+                auto_sp = sp_map["340b_automation"]
+                genie_sp = sp_map["340b_genie_agent"]
+                # Move CI/CD & Mentoring out of Genie into 340b_automation
+                moved = [b for b in genie_sp.bullets if b.fact_id in ("F-GENIE-004", "F-GENIE-005")]
+                if moved:
+                    genie_sp.bullets = [b for b in genie_sp.bullets if b.fact_id not in ("F-GENIE-004", "F-GENIE-005")]
+                    existing_auto = {b.fact_id for b in auto_sp.bullets}
+                    for m_pb in moved:
+                        if m_pb.fact_id not in existing_auto:
+                            auto_sp.bullets.append(m_pb)
+                genie_sp.title = GENIE_NON_AI_TITLE
+                genie_sp.bullets.sort(key=lambda b: fact_scores.get(b.fact_id, 0.0), reverse=True)
+                genie_sp.bullets = genie_sp.bullets[:3]
+
+            if "pocos_decommission_automation" in sp_map:
+                dec_sp = sp_map["pocos_decommission_automation"]
+                dec_sp.bullets.sort(key=lambda b: fact_scores.get(b.fact_id, 0.0), reverse=True)
+                dec_sp.bullets = dec_sp.bullets[:2]
+
         if plan.projects_mode == "full":
             plan.projects_mode = "compact"
         if plan.projects_mode == "omitted":
             plan.projects = []
 
-    # 3. Cap Key Achievements to at most 3 non-overlapping high-impact items
+    # 3. Cap Key Achievements to 3 max
     plan.achievement_facts = [
-        pb for pb in plan.achievement_facts if pb.fact_id in valid_ids and pb.fact_id not in used_ids
+        pb for pb in plan.achievement_facts if pb.fact_id in valid_ids
     ][:3]
-    for pb in plan.achievement_facts:
-        used_ids.add(pb.fact_id)
 
-    # 4. Line-budget fit loop: compress variants -> drop lowest-weight bullets -> compact/drop projects
+    # 4. Line-budget fit loop (trim only if over max_lines)
     def current_lines() -> int:
         return estimate_plan_lines(plan, store)
 
-    # Step 4a: switch long -> medium -> short on lowest-scoring items
-    all_planned = []
-    for role in plan.roles:
-        for sp in role.subprojects:
-            for pb in sp.bullets:
-                all_planned.append(pb)
+    all_planned = [
+        pb
+        for role in plan.roles
+        for sp in role.subprojects
+        for pb in sp.bullets
+    ]
     all_planned.sort(key=lambda b: fact_scores.get(b.fact_id, 0.0))
 
     for target_variant in ("medium", "short"):
@@ -236,12 +288,6 @@ def _enforce_budget_and_rules(
             elif target_variant == "short" and pb.variant in ("long", "medium"):
                 pb.variant = "short"
 
-    # Step 4b: drop achievements if still over budget
-    while current_lines() > max_lines and plan.achievement_facts:
-        plan.achievement_facts.pop()
-
-    # Step 4c: for non-AI roles, compact/drop projects before dropping experience bullets;
-    # for AI-heavy roles, drop lowest-relevance experience bullets first to preserve full AI projects.
     if not jd.is_ai_heavy:
         if current_lines() > max_lines and plan.projects_mode == "full":
             plan.projects_mode = "compact"
@@ -250,12 +296,11 @@ def _enforce_budget_and_rules(
             plan.projects = []
             plan.section_order = [s for s in plan.section_order if s != "projects"]
 
-    # Step 4d: drop lowest-scoring experience bullets (preserving at least min_keep per subproject)
     while current_lines() > max_lines:
         droppable: List[Tuple[float, PlannedSubproject, PlannedBullet]] = []
         for role in plan.roles:
             for sp in role.subprojects:
-                min_keep = 1 if (sp.subproject_id == "340b_genie_agent" and not jd.is_ai_heavy) or jd.is_ai_heavy else 2
+                min_keep = 1 if (sp.subproject_id in ("340b_genie_agent", "pocos_decommission_automation") and not jd.is_ai_heavy) or jd.is_ai_heavy else 2
                 if len(sp.bullets) > min_keep:
                     for pb in sp.bullets:
                         droppable.append((fact_scores.get(pb.fact_id, 0.0), sp, pb))
@@ -298,20 +343,23 @@ def build_deterministic_plan(
     """Build an optimal line-budgeted ResumePlan strictly from verified facts."""
     fact_scores = score_facts_for_jd(jd, coverage, store)
 
-    # Select top 2 cross-role/achievement bullets (avoiding duplicating experience bullets)
-    # Use F-CAREER-001 ($5M savings), F-CAREER-002 (Jan 2026 promotion), and top non-duplicating win
-    achievement_candidates = ["F-CAREER-001", "F-CAREER-002"]
+    # Q3: Top 3 achievements near top of Page 1
     if jd.is_ai_heavy:
-        achievement_candidates.append("F-GENIE-003")
+        achievement_candidates = ["F-GENIE-003", "F-340B-002", "F-CAREER-001"]
     else:
-        achievement_candidates.append("F-DECOM-002")
+        # Compare 100M+ SQL tuning (F-POCOS-006) vs 150+ users production product (F-GENIE-003)
+        third_ach = (
+            "F-POCOS-006"
+            if fact_scores.get("F-POCOS-006", 0.0) >= fact_scores.get("F-GENIE-003", 0.0)
+            else "F-GENIE-003"
+        )
+        achievement_candidates = ["F-340B-002", "F-CAREER-001", third_ach]
 
     achievement_facts = [
         PlannedBullet(fact_id=fid, variant="short")
         for fid in achievement_candidates
         if fid in store.facts_by_id
     ]
-    reserved_ids = {b.fact_id for b in achievement_facts}
 
     roles_plan: List[PlannedRole] = []
     for role_meta in store.static_profile["experience_roles"]:
@@ -321,15 +369,27 @@ def build_deterministic_plan(
             sp_id = sp_meta["subproject_id"]
             sp_facts = [
                 f for f in store.facts
-                if f.role_id == role_id and f.project_id == sp_id and f.id not in reserved_ids
+                if f.role_id == role_id and f.project_id == sp_id
             ]
-            # Sort by score descending, keeping natural order as tiebreaker
+            # Q2: Move CI/CD (F-GENIE-004) & Mentoring (F-GENIE-005) under 340B Automation for non-AI DE JDs
+            if not jd.is_ai_heavy and role_id == "optum_senior_de":
+                if sp_id == "340b_automation":
+                    extra = [f for f in store.facts if f.id in ("F-GENIE-004", "F-GENIE-005")]
+                    sp_facts.extend(extra)
+                elif sp_id == "340b_genie_agent":
+                    sp_facts = [f for f in sp_facts if f.id not in ("F-GENIE-004", "F-GENIE-005")]
+
             sp_facts.sort(key=lambda f: fact_scores.get(f.id, 0.0), reverse=True)
 
             if not jd.is_ai_heavy and sp_id == "340b_genie_agent":
                 sp_facts = sp_facts[:3]
             elif not jd.is_ai_heavy and sp_id == "pocos_decommission_automation":
-                sp_facts = sp_facts[:3]
+                # Q5: Keep at most 2 bullets (F-DECOM-002 chargeback automation + F-DECOM-004 metadata standards)
+                sp_facts = [f for f in sp_facts if f.id in ("F-DECOM-002", "F-DECOM-004")][:2]
+
+            sp_title = sp_meta["title"]
+            if sp_id == "340b_genie_agent":
+                sp_title = GENIE_AI_TITLE if jd.is_ai_heavy else GENIE_NON_AI_TITLE
 
             bullets = [
                 PlannedBullet(
@@ -339,11 +399,10 @@ def build_deterministic_plan(
                 for f in sp_facts
             ]
             sub_plans.append(
-                PlannedSubproject(subproject_id=sp_id, title=sp_meta["title"], bullets=bullets)
+                PlannedSubproject(subproject_id=sp_id, title=sp_title, bullets=bullets)
             )
         roles_plan.append(PlannedRole(role_id=role_id, subprojects=sub_plans))
 
-    # Projects: full for AI-heavy JDs, omitted for pure Data Engineering JDs
     projects_mode = "full" if jd.is_ai_heavy else "omitted"
     planned_projects: List[PlannedProject] = []
     if projects_mode == "full":
@@ -362,6 +421,7 @@ def build_deterministic_plan(
     headline_keywords = [p for p in jd.ats_phrases[:4]] or ["Databricks", "PySpark", "Azure Data Factory", "ADLS"]
     section_order = _determine_section_order(jd, projects_mode)
     skill_groups = _build_skill_groups(jd, store)
+    certs_list = _build_ordered_certifications(jd, store)
 
     plan = ResumePlan(
         section_order=section_order,
@@ -371,8 +431,39 @@ def build_deterministic_plan(
         roles=roles_plan,
         projects_mode=projects_mode,
         projects=planned_projects,
+        certifications_list=certs_list,
     )
     return _enforce_budget_and_rules(plan, jd, fact_scores, store, max_lines=max_lines)
+
+
+def get_readd_candidates(
+    jd: JDProfile,
+    coverage: CoverageMap,
+    current_plan: ResumePlan,
+    store: FactBankStore,
+) -> List[Tuple[str, str, str, float]]:
+    """Return ranked (fact_id, role_id, target_subproject_id, score) of omitted high-value facts for Q1 two-way fit."""
+    fact_scores = score_facts_for_jd(jd, coverage, store)
+    present_exp_ids = {
+        pb.fact_id
+        for role in current_plan.roles
+        for sp in role.subprojects
+        for pb in sp.bullets
+    }
+    candidates: List[Tuple[str, str, str, float]] = []
+    for f in store.facts:
+        if f.role_id == "independent_projects" or f.project_id == "cross_role_impact":
+            continue
+        if f.id in present_exp_ids:
+            continue
+        target_sp = f.project_id
+        if not jd.is_ai_heavy and f.id in ("F-GENIE-004", "F-GENIE-005"):
+            target_sp = "340b_automation"
+        candidates.append((f.id, f.role_id, target_sp, fact_scores.get(f.id, 0.0)))
+
+    # Prefer F-GENIE-001, F-GENIE-003, F-POCOS-*, and cap decommission at <= 2
+    candidates.sort(key=lambda item: item[3], reverse=True)
+    return candidates
 
 
 def plan_resume(
@@ -409,14 +500,17 @@ def plan_resume(
     sys_prompt = (
         "You are a resume content planner. Select and order ONLY existing fact IDs from the fact bank "
         "to maximize shortlisting for the target JD within the 2-page line budget. "
-        "Do NOT rewrite text. For pure data-engineering JDs (is_ai_heavy=false), put 340B Automation "
-        "before 340B Genie, keep Genie to <=3 bullets (focusing on Unity Catalog metadata, GitHub CI/CD, mentoring), "
-        "and set projects_mode='omitted' (or 'compact'). Preserve every skill_groups entry using only evidenced skills."
+        "Do NOT rewrite text. For non-AI data-engineering JDs (is_ai_heavy=false): "
+        "(1) put 340B Automation before 340B CE Portal; "
+        "(2) route F-GENIE-004 (CI/CD) and F-GENIE-005 (Mentoring) under 340b_automation; "
+        "(3) title 340b_genie_agent as '340B CE Portal: Curated Data Product on Unity Catalog' with <=3 bullets; "
+        "(4) cap pocos_decommission_automation to <=2 bullets; "
+        "(5) keep projects_mode='omitted' unless space remains. Keep achievements to <=3 facts."
     )
     usr_prompt = (
         f"JD PROFILE:\n{jd.model_dump_json()}\n\n"
-        f"BASELINE PLAN (you may reorder/adjust variants using only valid fact IDs):\n{base_plan.model_dump_json()}\n\n"
-        f"AVAILABLE FACTS:\n{json_dumps_compact(fact_summary)}"
+        f"BASELINE PLAN:\n{base_plan.model_dump_json()}\n\n"
+        f"AVAILABLE FACTS:\n{json.dumps(fact_summary, ensure_ascii=False, separators=(',', ':'))}"
     )
 
     llm_plan, log = call_structured_openai(
@@ -432,23 +526,8 @@ def plan_resume(
         client=client,
     )
 
-    # Re-attach authoritative evidenced skill groups & titles, then enforce deterministic budget rules
     llm_plan.skill_groups = base_plan.skill_groups
     llm_plan.section_order = base_plan.section_order
-    # Ensure static subproject/project titles stay intact
-    title_lookup = {
-        sp["subproject_id"]: sp["title"]
-        for r in store.static_profile["experience_roles"]
-        for sp in r["subprojects"]
-    }
-    for role in llm_plan.roles:
-        for sp in role.subprojects:
-            sp.title = title_lookup.get(sp.subproject_id, sp.title)
-
+    llm_plan.certifications_list = base_plan.certifications_list
     enforced = _enforce_budget_and_rules(llm_plan, jd, fact_scores, store, max_lines=max_lines)
     return enforced, log
-
-
-def json_dumps_compact(obj) -> str:
-    import json
-    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))

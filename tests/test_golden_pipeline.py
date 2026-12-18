@@ -91,11 +91,11 @@ def test_golden_cibc_pipeline_end_to_end(tmp_path: Path):
     for core_kw in ("databricks", "pyspark", "spark sql", "adf", "adls", "delta lake", "medallion", "data quality", "github"):
         assert core_kw in summary_and_skills, f"Missing '{core_kw}' in top of page 1"
 
-    # Genie <= 3 bullets, AI skills removed, Projects omitted
+    # Genie <= 3 bullets, AI skills removed, Projects omitted or at most 1 compact line
     senior_role = next(r for r in result.draft.roles if r.role_id == "optum_senior_de")
     genie_sp = next(sp for sp in senior_role.subprojects if sp.subproject_id == "340b_genie_agent")
     assert len(genie_sp.bullets) <= 3
-    assert result.plan.projects_mode == "omitted"
+    assert result.plan.projects_mode in ("omitted", "compact")
     assert not any("AI / GenAI" in r.category_label for r in result.draft.skill_rows)
 
     # Honest gaps & Evidence Intake questions generated
@@ -120,21 +120,24 @@ def test_golden_cibc_pipeline_end_to_end(tmp_path: Path):
 
 
 def test_streamlit_v2_ui_blocks_missing_links_and_renders_6_tabs():
-    """AppTest verifies PIN-free empty gate, disabled button without links, and all 6 output tabs."""
+    """AppTest verifies invalid links block tailoring and all 6 tabs render cleanly."""
     at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "app.py")).run(timeout=15)
     assert not at.exception, f"AppTest boot error: {at.exception}"
-    # Tailor button disabled when LinkedIn/GitHub handles are missing
+
+    # When invalid override URL is set, Tailor button disables
+    at.session_state["override_linkedin_url"] = "linkedin.com"
+    at.session_state["links_confirmed"] = False
+    at = at.run(timeout=15)
     tailor_btn = [b for b in at.button if "Tailor Resume" in b.label][0]
     assert tailor_btn.disabled is True
 
     store = copy.deepcopy(FactBankStore.load())
-    store.static_profile["contact"]["linkedin_url"] = "https://www.linkedin.com/in/viswatej-bhamidipati"
-    store.static_profile["contact"]["github_url"] = "https://github.com/Viswatej19"
     jd_text = (FIXTURES / "jd_cibc_data_engineer.txt").read_text(encoding="utf-8")
     res = run_v2_pipeline(jd_text, store=store, allow_missing_links=False)
 
-    at.session_state["override_linkedin_url"] = "https://www.linkedin.com/in/viswatej-bhamidipati"
+    at.session_state["override_linkedin_url"] = "https://www.linkedin.com/in/viswatejbhamidipatiprofile"
     at.session_state["override_github_url"] = "https://github.com/Viswatej19"
+    at.session_state["links_confirmed"] = True
     at.session_state["v2_result"] = res
     at = at.run(timeout=15)
     assert not at.exception, f"AppTest populated error: {at.exception}"

@@ -64,7 +64,9 @@ def find_libreoffice_binary() -> str:
         "/usr/bin/soffice",
         "/usr/bin/libreoffice",
         "/Applications/LibreOffice.app/Contents/MacOS/soffice",
+        r"C:\Program Files\LibreOffice\program\soffice.com",
         r"C:\Program Files\LibreOffice\program\soffice.exe",
+        r"C:\Program Files (x86)\LibreOffice\program\soffice.com",
         r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
     ]
     for path_str in known_paths:
@@ -152,7 +154,7 @@ def inspect_docx_layout_constraints(docx_path: Path) -> Tuple[float, float, floa
                 if line_val and line_val.isdigit() and line_rule == "auto":
                     line_spacings.append(round(int(line_val) / 240.0, 3))
         for r in p.findall(f".//{W}r"):
-            r_text = "".join(t.text or "" for t in r.findall(W + "t"))
+            r_text = "".join(t.text or "" for t in r.findall(f".//{W}t"))
             if not r_text.strip():
                 continue
             rpr = r.find(W + "rPr")
@@ -177,17 +179,30 @@ def inspect_docx_layout_constraints(docx_path: Path) -> Tuple[float, float, floa
     )
 
 
+def compute_page_fill_pct(page: fitz.Page, margin_pt: float = 39.6) -> float:
+    """Compute vertical content fill percentage (0-100) for a rendered PDF page."""
+    blocks = [b for b in page.get_text("blocks") if str(b[4]).strip()]
+    if not blocks:
+        return 0.0
+    max_y1 = max(float(b[3]) for b in blocks)
+    usable_h = max(1.0, page.rect.height - (2.0 * margin_pt))
+    filled_h = max(0.0, max_y1 - margin_pt)
+    return round(min(100.0, (filled_h / usable_h) * 100.0), 1)
+
+
 def inspect_and_render_pdf(
     pdf_path: Path,
     zoom: float = 2.0,
-) -> Tuple[int, bool, List[int], List[bytes], str]:
-    """Verify PDF page count, ATS text selectability, full extracted text, and PNG previews."""
+    margin_pt: float = 39.6,
+) -> Tuple[int, bool, List[int], List[bytes], str, Optional[float], List[str]]:
+    """Verify PDF page count, ATS text, page-2 fill %, link annotations, and render PNGs."""
     doc = fitz.open(str(pdf_path))
     try:
         page_count = len(doc)
         chars_per_page: List[int] = []
         page_images_png: List[bytes] = []
         extracted_pages: List[str] = []
+        link_urls: List[str] = []
         matrix = fitz.Matrix(zoom, zoom)
 
         for page in doc:
@@ -196,7 +211,12 @@ def inspect_and_render_pdf(
             chars_per_page.append(len(extracted))
             pix = page.get_pixmap(matrix=matrix, alpha=False)
             page_images_png.append(pix.tobytes("png"))
+            for lk in page.get_links():
+                uri = lk.get("uri")
+                if uri and uri not in link_urls:
+                    link_urls.append(uri)
 
+        page2_fill_pct = compute_page_fill_pct(doc[1], margin_pt=margin_pt) if page_count >= 2 else None
         full_text = "\n\n".join(extracted_pages)
         has_garbled = "\ufffd" in full_text
         ats_selectable = (
@@ -205,6 +225,14 @@ def inspect_and_render_pdf(
             and all(count > 20 for count in chars_per_page)
             and sum(chars_per_page) > 200
         )
-        return page_count, ats_selectable, chars_per_page, page_images_png, full_text
+        return (
+            page_count,
+            ats_selectable,
+            chars_per_page,
+            page_images_png,
+            full_text,
+            page2_fill_pct,
+            link_urls,
+        )
     finally:
         doc.close()

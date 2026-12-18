@@ -1,9 +1,9 @@
-"""Stage E: Deterministic Verifier enforcing truth, ontology, facts, and style invariants."""
+"""Stage E: Deterministic Verifier + B1.3 Post-Render Integrity Gate + Q6 Verb Lint."""
 from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 from src.fact_bank import FactBankStore, NUMBER_TOKEN_RE
 from src.schemas import (
@@ -26,9 +26,49 @@ KEY_METRICS_CAPPED = ("70%", "$5M", "150+", "95%+", "15+", "100M+", "35")
 BRIDGE_CAPABILITY_SUPPORT: Dict[str, Set[str]] = {
     "Metadata Management": {"metadata-management", "data-governance"},
     "Monitoring & Observability": {"monitoring-observability", "troubleshooting"},
-    "Production Support": {"production-support", "production-grade", "operational-resiliency"},
     "Secure Data Handling": {"secure-data-handling", "data-governance"},
     "REST APIs": {"api-integration"},
+}
+
+FORBIDDEN_RENDER_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
+    ("<built-in", re.compile(r"<built-in", re.IGNORECASE)),
+    ("object at 0x", re.compile(r"object at 0x[0-9a-fA-F]+")),
+    ("{{", re.compile(r"\{\{")),
+    ("}}", re.compile(r"\}\}")),
+    ("{%", re.compile(r"\{%")),
+    ("%}", re.compile(r"%\}")),
+    ("None", re.compile(r"\bNone\b")),
+    ("undefined", re.compile(r"\bundefined\b")),
+    ("[object", re.compile(r"\[object", re.IGNORECASE)),
+    ("NaN", re.compile(r"\bNaN\b")),
+]
+
+KNOWN_SECTION_HEADINGS = {
+    "PROFESSIONAL SUMMARY",
+    "KEY ACHIEVEMENTS",
+    "TECHNICAL SKILLS",
+    "PROFESSIONAL EXPERIENCE",
+    "PROJECTS",
+    "EDUCATION",
+    "CERTIFICATIONS",
+}
+
+# Q6: Verb changes that alter meaning when raw uses the anchor verb
+VERB_SHIFT_PAIRS: List[Tuple[str, str]] = [
+    ("resolving", "troubleshooting"),
+    ("resolved", "troubleshot"),
+    ("resolve", "troubleshoot"),
+    ("led", "owned"),
+    ("built", "designed"),
+    ("designed", "built"),
+    ("managed", "architected"),
+]
+
+ALLOWED_SUBPROJECT_ANCHORS: Dict[str, Tuple[str, ...]] = {
+    "340b_automation": ("340b", "automation", "tps", "mvp", "pipeline", "engineering"),
+    "340b_genie_agent": ("340b", "ce portal", "genie", "unity catalog", "curated data product"),
+    "pocos_reporting_migration": ("enterprise reporting", "migration", "governance", "pocos"),
+    "pocos_decommission_automation": ("decommission", "automation"),
 }
 
 
@@ -53,7 +93,6 @@ def _check_years_phrases(
 ) -> None:
     for m in YEARS_PHRASE_RE.finditer(text):
         phrase = re.sub(r"\s+", " ", m.group(1)).strip().lower()
-        # Allow duration phrases inside a fact if they match a fact metric? No, years of experience specifically
         if phrase not in allowed_phrases:
             violations.append(
                 VerifierViolation(
@@ -62,6 +101,40 @@ def _check_years_phrases(
                     message=f"Disallowed years phrase '{m.group(1)}'; allowed: {sorted(allowed_phrases)}",
                     severity="hard",
                     fact_ids=fact_ids,
+                )
+            )
+
+
+def _check_verb_meaning_shifts(
+    plain: str,
+    location: str,
+    fids: List[str],
+    store: FactBankStore,
+    violations: List[VerifierViolation],
+) -> None:
+    """Q6: Warn when a sentence switches verb meaning away from the cited fact's raw wording."""
+    raw_combined = " ".join(
+        store.facts_by_id[fid].raw.lower()
+        for fid in fids
+        if fid in store.facts_by_id
+    )
+    plain_lower = plain.lower()
+    for orig_verb, shifted_verb in VERB_SHIFT_PAIRS:
+        if (
+            re.search(rf"\b{re.escape(orig_verb)}\b", raw_combined)
+            and not re.search(rf"\b{re.escape(shifted_verb)}\b", raw_combined)
+            and re.search(rf"\b{re.escape(shifted_verb)}\b", plain_lower)
+        ):
+            violations.append(
+                VerifierViolation(
+                    rule="verb_meaning_shift",
+                    location=location,
+                    message=(
+                        f"Verb shifted from '{orig_verb}' in raw fact to '{shifted_verb}'. "
+                        "Review whether original verb preserves truer meaning."
+                    ),
+                    severity="warning",
+                    fact_ids=fids,
                 )
             )
 
@@ -101,14 +174,12 @@ def _check_sentence(
         )
         return
 
-    # 1. Years guard
     _check_years_phrases(plain, location, allowed_years, violations, fids)
 
-    # 2. Number guard (excluding allowed years phrases in summary)
     plain_for_nums = plain
     for yp in allowed_years:
         plain_for_nums = re.sub(re.escape(yp), " ", plain_for_nums, flags=re.IGNORECASE)
-    # Strip known literal product suffixes only when the skill itself is backed by cited facts
+
     cited_skills: Set[str] = set()
     cited_caps: Set[str] = set()
     for fid in fids:
@@ -136,7 +207,6 @@ def _check_sentence(
                 )
             )
 
-    # 3. Entity / Ontology guard
     found_skills = store.find_skills_in_text(plain)
     for skill_name in sorted(found_skills):
         ont = store.ontology_by_canonical[skill_name]
@@ -166,7 +236,6 @@ def _check_sentence(
                     )
                 )
         else:
-            # Evidenced skill must trace to at least one cited fact on this sentence
             if skill_name not in cited_skills:
                 violations.append(
                     VerifierViolation(
@@ -178,7 +247,6 @@ def _check_sentence(
                     )
                 )
 
-    # 4. Style lints
     if FIRST_PERSON_RE.search(plain):
         violations.append(
             VerifierViolation(
@@ -223,6 +291,10 @@ def _check_sentence(
                 )
             )
 
+    # Q6 warning lint for single-fact bullets whose verb drifted meaningfully
+    if is_bullet and len(fids) == 1:
+        _check_verb_meaning_shifts(plain, location, fids, store, violations)
+
 
 def verify_static_invariants(
     rendered_text: str,
@@ -242,9 +314,6 @@ def verify_static_invariants(
         required_invariants.append((f"role_{role['role_id']}_title", role["title"]))
         required_invariants.append((f"role_{role['role_id']}_dates", role["dates"]))
         required_invariants.append((f"role_{role['role_id']}_company", role["company"]))
-
-    for cert in prof["certifications"]:
-        required_invariants.append(("certification", cert))
 
     for label, expected in required_invariants:
         if label == "full_name":
@@ -266,6 +335,67 @@ def verify_static_invariants(
                     severity="hard",
                 )
             )
+
+    # Q5-compatible cert guard: all 4 credentials + Ongoing marker must appear (full or condensed)
+    cert_tokens = ["DP-203", "AI-102", "PL-300", "IIT Madras", "Ongoing"]
+    for tok in cert_tokens:
+        if tok.lower() not in norm_text.lower():
+            violations.append(
+                VerifierViolation(
+                    rule="immutable_guard",
+                    location="certification",
+                    message=f"Required certification marker missing: '{tok}'",
+                    severity="hard",
+                )
+            )
+    return violations
+
+
+def verify_rendered_text_integrity(
+    rendered_text: str,
+    draft: DraftResumeContent,
+    store: FactBankStore,
+) -> List[VerifierViolation]:
+    """B1.3 post-render integrity gate on extracted DOCX/PDF text."""
+    violations: List[VerifierViolation] = []
+
+    for label, pat in FORBIDDEN_RENDER_PATTERNS:
+        if pat.search(rendered_text):
+            violations.append(
+                VerifierViolation(
+                    rule="render_garbage_guard",
+                    location="rendered_output",
+                    message=f"Forbidden template/object artifact '{label}' detected in rendered text.",
+                    severity="hard",
+                )
+            )
+
+    # Empty section heading guard (heading followed immediately by another heading or EOF)
+    non_empty_lines = [ln.strip() for ln in rendered_text.splitlines() if ln.strip()]
+    for idx, ln in enumerate(non_empty_lines):
+        if ln.upper() in KNOWN_SECTION_HEADINGS:
+            if idx + 1 >= len(non_empty_lines) or non_empty_lines[idx + 1].upper() in KNOWN_SECTION_HEADINGS:
+                violations.append(
+                    VerifierViolation(
+                        rule="empty_section_guard",
+                        location=ln,
+                        message=f"Section heading '{ln}' has no body content.",
+                        severity="hard",
+                    )
+                )
+
+    # Every Skills row must have >= 3 evidenced skills
+    for row in draft.skill_rows:
+        if len(row.skills) < 3:
+            violations.append(
+                VerifierViolation(
+                    rule="skills_row_density",
+                    location=f"skills.{row.category_label}",
+                    message=f"Skill row '{row.category_label}' has only {len(row.skills)} skills (minimum 3 required).",
+                    severity="hard",
+                )
+            )
+
     return violations
 
 
@@ -282,7 +412,6 @@ def verify_draft_resume(
         )
     }
 
-    # Check headline for unevidenced skills / disallowed years
     _check_years_phrases(draft.headline, "headline", allowed_years, violations, [])
     for sk in sorted(store.find_skills_in_text(draft.headline)):
         ont = store.ontology_by_canonical[sk]
@@ -296,9 +425,42 @@ def verify_draft_resume(
                 )
             )
 
-    # Check skill rows strictly against evidenced_skills_with_facts()
+    # Subproject title truth check (Q2)
+    for role in draft.roles:
+        for sp in role.subprojects:
+            if sp.title:
+                for sk in sorted(store.find_skills_in_text(sp.title)):
+                    if store.ontology_by_canonical[sk].status == "unevidenced":
+                        violations.append(
+                            VerifierViolation(
+                                rule="subproject_title_guard",
+                                location=f"experience.{role.role_id}.{sp.subproject_id}.title",
+                                message=f"Unevidenced skill '{sk}' in subproject title '{sp.title}'.",
+                                severity="hard",
+                            )
+                        )
+                anchors = ALLOWED_SUBPROJECT_ANCHORS.get(sp.subproject_id, ())
+                if anchors and not any(a in sp.title.lower() for a in anchors):
+                    violations.append(
+                        VerifierViolation(
+                            rule="subproject_title_guard",
+                            location=f"experience.{role.role_id}.{sp.subproject_id}.title",
+                            message=f"Subproject title '{sp.title}' lost verified anchor {anchors}.",
+                            severity="hard",
+                        )
+                    )
+
     evidenced_map = store.evidenced_skills_with_facts()
     for row in draft.skill_rows:
+        if len(row.skills) < 3:
+            violations.append(
+                VerifierViolation(
+                    rule="skills_row_density",
+                    location=f"skills.{row.category_label}",
+                    message=f"Skill row '{row.category_label}' has {len(row.skills)} skills (min 3).",
+                    severity="hard",
+                )
+            )
         for sk in row.skills:
             if sk not in evidenced_map:
                 violations.append(
@@ -325,7 +487,6 @@ def verify_draft_resume(
         for i, b in enumerate(proj.bullets):
             all_sentences.append((f"projects.{proj.project_id}[{i}]", b, True))
 
-    # Per-sentence checks
     seen_texts: Dict[str, str] = {}
     metric_counts: Counter[str] = Counter()
 
@@ -351,7 +512,7 @@ def verify_draft_resume(
             if metric in plain:
                 metric_counts[metric] += 1
 
-    # Duplicate leading verbs within a subproject / achievement block
+    # Allow at most 2 bullets starting with the same verb in a sub-section (here enforce <= 1 duplicate, i.e. unique leading verbs per subproject)
     verb_groups: List[Tuple[str, List[WrittenSentence]]] = [("achievements", draft.achievements)]
     for role in draft.roles:
         for sp in role.subprojects:
@@ -360,27 +521,25 @@ def verify_draft_resume(
         verb_groups.append((f"projects.{proj.project_id}", proj.bullets))
 
     for g_name, items in verb_groups:
-        seen_verbs: Dict[str, int] = {}
+        seen_verbs: Counter[str] = Counter()
         for idx, b in enumerate(items):
             plain = strip_markdown_bold(b.text)
             m = re.match(r"^([A-Za-z]+)", plain)
             if not m:
                 continue
             verb = m.group(1).lower()
-            if verb in seen_verbs:
+            seen_verbs[verb] += 1
+            if seen_verbs[verb] > 2:
                 violations.append(
                     VerifierViolation(
                         rule="style_duplicate_verb",
                         location=f"{g_name}[{idx}]",
-                        message=f"Duplicate leading verb '{verb}' within {g_name} (first at index {seen_verbs[verb]}).",
+                        message=f"Verb '{verb}' starts {seen_verbs[verb]} bullets in {g_name} (max 2).",
                         severity="hard",
                         fact_ids=b.source_fact_ids,
                     )
                 )
-            else:
-                seen_verbs[verb] = idx
 
-    # Repeated metric cap (max 2 occurrences across resume)
     for metric, count in metric_counts.items():
         if count > 2:
             violations.append(

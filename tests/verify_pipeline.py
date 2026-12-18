@@ -58,9 +58,9 @@ def main() -> None:
         try:
             soffice = find_libreoffice_binary()
             pdf_path = convert_docx_to_pdf_libreoffice(docx_path, Path(tmp) / "pdf", soffice_bin=soffice)
-            pages, selectable, chars, _, _ = inspect_and_render_pdf(pdf_path)
+            pages, selectable, chars, _, _, fill_pct, links = inspect_and_render_pdf(pdf_path)
             assert pages <= 2 and selectable
-            print(f"   OK: LibreOffice PDF verified ({pages} pages, chars={chars}).")
+            print(f"   OK: LibreOffice PDF verified ({pages} pages, fill={fill_pct}%, links={len(links)}, chars={chars}).")
         except LibreOfficeNotFoundError as exc:
             print(f"   SKIPPED LibreOffice PDF check: {exc}")
 

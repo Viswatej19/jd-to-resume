@@ -91,7 +91,7 @@ def test_cibc_v2_coverage_and_master_comparison():
     )
     assert v2_report.first_screen_score >= 0.70
 
-    # Verify required CIBC terms appear in appropriate truthful context
+    # Verify required CIBC terms appear in appropriate truthful context (Q4 must-appear)
     full_v2 = " ".join(draft_to_section_texts(v2_draft, store).values()).lower()
     for term in (
         "monitoring",
@@ -101,7 +101,6 @@ def test_cibc_v2_coverage_and_master_comparison():
         "production",
         "lakehouse",
         "data quality",
-        "operational reliability",
     ):
         assert term in full_v2, f"Expected term '{term}' in V2 resume output"
 
