@@ -310,9 +310,20 @@ def build_diff_entries(
 
 
 def _supports_temperature(model: str) -> bool:
-    """Reasoning / GPT-5 family models reject explicit temperature values."""
+    """Only legacy GPT-3.5 / GPT-4 / GPT-4o / GPT-4.1 models accept explicit temperature."""
     m = model.strip().lower()
-    return not (m.startswith("o1") or m.startswith("o3") or m.startswith("o4") or m.startswith("gpt-5"))
+    return m.startswith(("gpt-4", "gpt-3.5"))
+
+
+def _call_with_temperature_fallback(parse_fn, kwargs: Dict[str, Any]):
+    """Invoke an OpenAI parse call and retry without temperature if the model rejects it."""
+    try:
+        return parse_fn(**kwargs)
+    except Exception as exc:
+        if "temperature" in kwargs and "temperature" in str(exc).lower():
+            retry_kwargs = {k: v for k, v in kwargs.items() if k != "temperature"}
+            return parse_fn(**retry_kwargs)
+        raise
 
 
 def tailor_resume_to_jd(
@@ -363,7 +374,7 @@ def tailor_resume_to_jd(
             }
             if _supports_temperature(model):
                 resp_kwargs["temperature"] = 0.2
-            response = client.responses.parse(**resp_kwargs)
+            response = _call_with_temperature_fallback(client.responses.parse, resp_kwargs)
             parsed_output = response.output_parsed
             if response.usage is not None:
                 prompt_tokens = int(getattr(response.usage, "input_tokens", 0) or 0)
@@ -388,7 +399,7 @@ def tailor_resume_to_jd(
         }
         if _supports_temperature(model):
             chat_kwargs["temperature"] = 0.2
-        completion = client.chat.completions.parse(**chat_kwargs)
+        completion = _call_with_temperature_fallback(client.chat.completions.parse, chat_kwargs)
         msg = completion.choices[0].message
         if getattr(msg, "refusal", None):
             raise RuntimeError(f"OpenAI refused structured output: {msg.refusal}")

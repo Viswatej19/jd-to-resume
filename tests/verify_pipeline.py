@@ -33,6 +33,8 @@ from src.schemas import (  # noqa: E402
     TokenUsageInfo,
 )
 from src.tailor import (  # noqa: E402
+    _call_with_temperature_fallback,
+    _supports_temperature,
     build_compact_master_payload,
     build_diff_entries,
     clean_job_description,
@@ -128,10 +130,24 @@ def main() -> None:
         assert len(imgs) == 2 and all(len(im) > 10_000 for im in imgs)
         print(f"   OK: master_resume.pdf -> {pages} pages, selectable={selectable}, chars={chars}")
 
-        print("6. Testing OpenAI strict JSON schema compatibility...")
+        print("6. Testing OpenAI strict JSON schema compatibility & temperature fallback...")
         strict_schema = to_strict_json_schema(TailoredResumeOutput)
         assert "properties" in strict_schema and "ats_report" in strict_schema["properties"]
-        print("   OK: TailoredResumeOutput compiles cleanly to OpenAI strict JSON schema.")
+        assert _supports_temperature("gpt-6.2-sol") is False
+        assert _supports_temperature("gpt-5") is False
+        assert _supports_temperature("gpt-4.1") is True
+
+        calls = []
+
+        def _mock_parse(**kw):
+            calls.append(kw)
+            if "temperature" in kw:
+                raise ValueError("Unsupported parameter: 'temperature' is not supported with this model.")
+            return "OK"
+
+        assert _call_with_temperature_fallback(_mock_parse, {"model": "x", "temperature": 0.2}) == "OK"
+        assert len(calls) == 2 and "temperature" not in calls[1]
+        print("   OK: Strict schema and gpt-6.2-sol / temperature fallback verified.")
 
         print("7. Testing Streamlit UI rendering (empty + populated tabs)...")
         at = AppTest.from_file(str(ROOT / "app.py")).run(timeout=15)
